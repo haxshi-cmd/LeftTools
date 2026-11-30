@@ -36,7 +36,7 @@ export async function copiarTexto(texto) {
   document.body.appendChild(campo);
   campo.select();
 
-  let copiado = false;
+  let copiado;
   try {
     copiado = document.execCommand("copy");
   } catch {

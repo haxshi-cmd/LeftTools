@@ -1,0 +1,27 @@
+/* ---------- Campos de formulario (acceso y perfil) ---------- */
+:root { --error: #fca5a5; --ok: #86efac; }
+:root[data-theme="light"] { --error: #b91c1c; --ok: #166534; }
+
+.campo { display: grid; gap: .35rem; min-width: 0; }
+.campo label { font-size: .9rem; font-weight: 600; }
+.campo__opcional { color: var(--muted); font-weight: 400; }
+.campo__fila { display: flex; gap: .5rem; }
+
+.campo input:not([type="checkbox"]):not([type="radio"]),
+.campo select {
+  width: 100%; min-width: 0; min-height: var(--tap); padding: 0 .85rem; font: inherit;
+  color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r);
+}
+.campo input:read-only { opacity: .75; cursor: default; }
+.campo--error input, .campo--error select, .campo input[aria-invalid="true"] { border-color: var(--error); }
+
+.campo__ayuda { margin: 0; font-size: .82rem; color: var(--muted); }
+.campo__error { margin: 0; font-size: .85rem; font-weight: 600; color: var(--error); }
+.campo__error::before { content: "⚠ "; }
+
+/* Botón Mostrar / Ocultar contraseña */
+.campo__ver {
+  flex: none; min-height: var(--tap); padding: 0 .75rem; font: inherit; font-size: .85rem; cursor: pointer;
+  color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: var(--r);
+}
+.campo__ver:hover { background: var(--soft); }

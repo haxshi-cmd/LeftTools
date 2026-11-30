@@ -49,7 +49,7 @@ a { color: inherit; }
   width: 100%; min-height: var(--tap); padding: 0 1rem; font: inherit;
   color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: var(--r);
 }
-.controls { display: flex; gap: .5rem; }
+.controls { display: flex; flex-wrap: wrap; gap: .5rem; }
 .btn { cursor: pointer; color: var(--text); background: transparent; border: 1px solid var(--line); }
 .btn:hover { background: var(--soft); }
 /* ---------- Contenido ---------- */

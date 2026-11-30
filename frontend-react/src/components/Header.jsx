@@ -1,8 +1,10 @@
 import { Link, useLocation } from "react-router-dom";
 import SearchBar from "./SearchBar";
+import { useAuth } from "../context/AuthContext";
 import "../styles/global.css";
-function Header({ usuario, onLoginClick, onLogout }) {
+function Header() {
   const { pathname, search } = useLocation();
+  const { usuario, esUsuario, esInvitado, abrirAcceso, cerrarSesion } = useAuth();
 
   return (
     <header className="topbar">
@@ -23,24 +25,22 @@ function Header({ usuario, onLoginClick, onLogout }) {
         <button className="btn">Interfaz: zurda</button>
         <button className="btn">🌙</button>
 
-        {usuario ? (
+        {esUsuario ? (
           <>
-            <span className="btn" title={usuario.correo}>
-              👤 {usuario.nombre.split(" ")[0]}
-            </span>
-            <button className="btn" onClick={onLogout}>
+            <Link className="btn" to="/perfil" title={usuario.correo} aria-label="Mi perfil">
+              <span aria-hidden="true">👤</span>&nbsp;{usuario.nombre.split(" ")[0]}
+            </Link>
+            <button className="btn" onClick={cerrarSesion}>
               Salir
             </button>
           </>
         ) : (
-          <button
-            className="btn"
-            onClick={onLoginClick}
-            aria-label="Iniciar sesión"
-            title="Iniciar sesión"
-          >
-            👤
-          </button>
+          <>
+            {esInvitado && <span className="btn btn--estado">Invitado</span>}
+            <button className="btn" onClick={() => abrirAcceso()}>
+              <span aria-hidden="true">👤</span>&nbsp;Ingresar
+            </button>
+          </>
         )}
       </div>
     </header>

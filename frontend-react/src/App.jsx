@@ -3,9 +3,11 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import Header from "./components/Header";
 import FeaturedProducts from "./components/FeaturedProducts";
 import ProductCatalog from "./components/ProductCatalog";
-import Login from "./components/Login";
+import RutaProtegida from "./components/RutaProtegida";
 import Resultados from "./pages/Resultados";
 import Producto from "./pages/Producto";
+import Perfil from "./pages/Perfil";
+import { useAuth } from "./context/AuthContext";
 import { obtenerDestacados } from "./services/productosService";
 
 /* --- PRODUCTOS DE EJEMPLO (ya no se usan) ---
@@ -21,11 +23,7 @@ const products = [
 */
 
 function App() {
-  const [usuario, setUsuario] = useState(
-    JSON.parse(localStorage.getItem("usuario") || "null")
-  );
-  const [mostrarLogin, setMostrarLogin] = useState(false);
-  const [pendiente, setPendiente] = useState(null); // producto que quería comprar antes de iniciar sesión
+  const { puede, abrirAcceso } = useAuth();
 
   // Productos destacados (los de mayor popularidad)
   const [destacados, setDestacados] = useState([]);
@@ -49,46 +47,26 @@ function App() {
 
   const hacerCompra = (producto) => {
     // Aquí va tu lógica real: agregar al carrito, ir al pago, etc.
-    alert(`Agregaste "${producto.name}" al carrito`);
+    alert(`Agregaste "${producto.nombre ?? producto.name}" al carrito`);
   };
 
-  // Se llama desde el botón "Comprar / Agregar al carrito" de cada producto
+  // Se llama desde el botón "Comprar / Agregar al carrito" de cada producto.
+  // Comprar requiere cuenta (ver utils/permisos.js): invitados y visitantes
+  // sin sesión ven la ventana de acceso y, al entrar, la compra continúa.
   const comprar = (producto) => {
-    if (!usuario) {
-      setPendiente(producto);   // recordamos qué quería comprar
-      setMostrarLogin(true);    // y pedimos iniciar sesión
+    if (!puede("comprar")) {
+      abrirAcceso({
+        motivo: "Inicia sesión o crea una cuenta para comprar.",
+        alExito: () => hacerCompra(producto)
+      });
       return;
     }
     hacerCompra(producto);
   };
 
-  const alIniciarSesion = (u) => {
-    setUsuario(u);
-    setMostrarLogin(false);
-    if (pendiente) {            // continúa la compra que había empezado
-      hacerCompra(pendiente);
-      setPendiente(null);
-    }
-  };
-
-  const cerrarLogin = () => {
-    setMostrarLogin(false);
-    setPendiente(null);
-  };
-
-  const cerrarSesion = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("usuario");
-    setUsuario(null);
-  };
-
   return (
     <>
-      <Header
-        usuario={usuario}
-        onLoginClick={() => setMostrarLogin(true)}
-        onLogout={cerrarSesion}
-      />
+      <Header />
 
       <Routes>
         {/* Inicio: catálogo principal (sin cambios) */}
@@ -119,11 +97,20 @@ function App() {
         {/* Ficha de un producto: #/producto/34 (F06) */}
         <Route path="/producto/:id" element={<Producto />} />
 
+        {/* Mi perfil: #/perfil (F03). Solo con cuenta; invitados ven un aviso. */}
+        <Route
+          path="/perfil"
+          element={
+            <RutaProtegida permiso="ver_perfil">
+              <Perfil />
+            </RutaProtegida>
+          }
+        />
+
         {/* Cualquier otra dirección vuelve al inicio */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
-      {mostrarLogin && <Login onLogin={alIniciarSesion} onClose={cerrarLogin} />}
     </>
   );
 }
