@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import GaleriaProducto from "../components/GaleriaProducto";
 import TiendasProducto from "../components/TiendasProducto";
 import CompartirProducto from "../components/CompartirProducto";
+import FavoritoBoton from "../components/FavoritoBoton";
 import { obtenerFicha } from "../services/productosService";
 import "../styles/ficha.css";
 
@@ -140,6 +141,7 @@ function Ficha({ id, onReintentar }) {
               <span aria-hidden="true">📍</span>
               Dónde comprarlo
             </button>
+            <FavoritoBoton producto={ficha} variante="texto" />
             <CompartirProducto producto={ficha} />
           </div>
 

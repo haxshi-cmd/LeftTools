@@ -1,10 +1,12 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import SearchBar from "./SearchBar";
 import { useAuth } from "../context/AuthContext";
+import { useFavoritos } from "../context/FavoritosContext";
 import "../styles/global.css";
 function Header() {
   const { pathname, search } = useLocation();
   const { usuario, esUsuario, esInvitado, abrirAcceso, cerrarSesion } = useAuth();
+  const { total: totalFavoritos } = useFavoritos();
 
   return (
     <header className="topbar">
@@ -14,6 +16,15 @@ function Header() {
 
       <nav className="mainnav">
         <Link to="/">Catálogo</Link>
+        <NavLink to="/favoritos">
+          Favoritos
+          {totalFavoritos > 0 && (
+            <>
+              <span className="nav-badge" aria-hidden="true">{totalFavoritos}</span>
+              <span className="sr"> ({totalFavoritos} guardados)</span>
+            </>
+          )}
+        </NavLink>
         <a href="/guia">Guía para zurdos</a>
         <a href="/ofertas">Ofertas</a>
       </nav>

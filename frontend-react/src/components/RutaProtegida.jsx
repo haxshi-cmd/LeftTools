@@ -6,7 +6,7 @@ import { useAuth } from "../context/AuthContext";
  * si no (anónimo o invitado), explica por qué y ofrece iniciar sesión.
  * Los permisos se definen en utils/permisos.js.
  */
-function RutaProtegida({ permiso, children }) {
+function RutaProtegida({ permiso, motivo = "Inicia sesión para ver tu perfil.", children }) {
   const { puede, esInvitado, abrirAcceso } = useAuth();
 
   if (puede(permiso)) return children;
@@ -24,7 +24,7 @@ function RutaProtegida({ permiso, children }) {
           <button
             type="button"
             className="btn btn--acento"
-            onClick={() => abrirAcceso({ motivo: "Inicia sesión para ver tu perfil." })}
+            onClick={() => abrirAcceso({ motivo })}
           >
             Iniciar sesión o crear cuenta
           </button>

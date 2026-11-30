@@ -7,6 +7,7 @@ import RutaProtegida from "./components/RutaProtegida";
 import Resultados from "./pages/Resultados";
 import Producto from "./pages/Producto";
 import Perfil from "./pages/Perfil";
+import Favoritos from "./pages/Favoritos";
 import { useAuth } from "./context/AuthContext";
 import { obtenerDestacados } from "./services/productosService";
 
@@ -103,6 +104,16 @@ function App() {
           element={
             <RutaProtegida permiso="ver_perfil">
               <Perfil />
+            </RutaProtegida>
+          }
+        />
+
+        {/* Mis favoritos: #/favoritos. Solo con cuenta; invitados ven un aviso. */}
+        <Route
+          path="/favoritos"
+          element={
+            <RutaProtegida permiso="favoritos" motivo="Inicia sesión para ver tus favoritos.">
+              <Favoritos />
             </RutaProtegida>
           }
         />

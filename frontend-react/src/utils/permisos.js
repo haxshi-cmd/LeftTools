@@ -2,7 +2,7 @@
  * Permisos de navegación (HU03.3).
  * Qué puede hacer cada tipo de visitante:
  *  - anonimo / invitado: explorar LeftTools sin cuenta.
- *  - usuario: lo anterior + perfil y acciones de cuenta.
+ *  - usuario: lo anterior + perfil, compras y favoritos (acciones de cuenta).
  * Para dar o quitar acceso a algo, solo hay que editar esta tabla.
  */
 const EXPLORAR = [
@@ -16,7 +16,7 @@ const EXPLORAR = [
 export const PERMISOS = {
   anonimo: EXPLORAR,
   invitado: EXPLORAR,
-  usuario: [...EXPLORAR, "ver_perfil", "editar_perfil", "comprar"]
+  usuario: [...EXPLORAR, "ver_perfil", "editar_perfil", "comprar", "favoritos"]
 };
 
 export function puede(estado, permiso) {

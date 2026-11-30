@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import FavoritoBoton from "./FavoritoBoton";
 
 const dinero = new Intl.NumberFormat("es-MX", {
   style: "currency",
@@ -35,6 +36,7 @@ function ProductCard({ product }) {
             {product.icon || "✦"}
           </span>
         )}
+        <FavoritoBoton producto={product} />
       </div>
 
       <div className="body">

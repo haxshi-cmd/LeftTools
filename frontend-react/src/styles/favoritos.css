@@ -1,0 +1,50 @@
+/* ---------- Favoritos ----------
+   Corazón sobre la foto de la tarjeta, botón de la ficha, contador del menú
+   y página "Mis favoritos". Solo usa los colores y medidas de global.css. */
+
+/* Corazón en la esquina de la foto (44 px: tamaño mínimo para tocar) */
+.fav {
+  position: absolute; top: .4rem; right: .4rem; z-index: 2;
+  display: grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0;
+  font: inherit; font-size: 1.35rem; line-height: 1; color: var(--text);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+  transition: background-color .2s ease, border-color .2s ease, transform .15s ease;
+}
+.fav:hover { background: var(--soft); border-color: var(--accent); }
+.fav:active { transform: scale(.92); }
+/* El recuadro de la foto recorta lo que sobresale: el foco va hacia dentro */
+.fav:focus-visible { outline-offset: -3px; }
+
+/* Guardado: relleno de acento (mismo estilo que los filtros activos) */
+.fav[aria-pressed="true"],
+.fav-texto[aria-pressed="true"] {
+  color: var(--on-accent); background: var(--accent); border-color: var(--accent);
+}
+.fav[aria-pressed="true"]:hover,
+.fav-texto[aria-pressed="true"]:hover { background: var(--accent); filter: brightness(1.1); }
+
+/* Botón con texto de la ficha */
+.fav-texto { justify-content: center; gap: .5rem; }
+.fav-texto .fav__corazon { font-size: 1.15rem; line-height: 1; }
+
+/* Contador junto a "Favoritos" en el menú */
+.nav-badge {
+  display: inline-grid; place-items: center; min-width: 1.35rem; height: 1.35rem;
+  margin-left: .4rem; padding: 0 .35rem; font-size: .75rem; font-weight: 800; line-height: 1;
+  color: var(--on-accent); background: var(--accent); border-radius: 999px;
+}
+
+/* Página "Mis favoritos" */
+.favoritos__cabecera { margin: .25rem 0 1.25rem; }
+.favoritos__eyebrow {
+  margin: 0 0 .2rem; color: var(--accent); font-size: .8rem; font-weight: 800;
+  letter-spacing: .06em; text-transform: uppercase;
+}
+.favoritos__cabecera .catalog__count { margin: .35rem 0 0; }
+.favoritos__vacio { display: grid; justify-items: center; gap: .6rem; padding: 2.5rem 1rem; }
+.favoritos__vacio h2 { margin: 0; color: var(--text); font-size: 1.3rem; }
+.favoritos__vacio p { margin: 0; max-width: 28rem; }
+.favoritos__vacio .favoritos__corazon { font-size: 3rem; line-height: 1; color: var(--accent); opacity: .8; }
+.favoritos__aviso { margin: 1.25rem 0 0; color: var(--muted); font-size: .9rem; }
+
+@media (prefers-reduced-motion: reduce) { .fav, .fav:active { transition: none; transform: none; } }
