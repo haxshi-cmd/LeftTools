@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { useState } from "react";
 import SearchBar from "./SearchBar";
 import { useAuth } from "../context/AuthContext";
 import { useFavoritos } from "../context/FavoritosContext";
@@ -8,36 +7,25 @@ import { useCarrito } from "../context/CarritoContext";
 import { obtenerProductos } from "../services/productosService";
 import { agruparPorCategoria, enlaceCategoria } from "../utils/categorias";
 import "../styles/global.css";
+import "../styles/tienda.css";
 
 const TEMA_KEY = "lefttools-theme";
 const INTERFAZ_KEY = "lefttools-hand";
 
-import "../styles/tienda.css";
-
-/**
- * Encabezado estilo tienda: fila principal (logo, buscador, cuenta, favoritos,
- * carrito) y, debajo, una franja con las categorías del catálogo.
- */
 function Header() {
   const { pathname, search } = useLocation();
   const { usuario, esUsuario, esInvitado, abrirAcceso, cerrarSesion } = useAuth();
   const { total: totalFavoritos } = useFavoritos();
-<<<<<<< Updated upstream
-=======
   const { articulos } = useCarrito();
   const [categorias, setCategorias] = useState([]);
   const [menuAbierto, setMenuAbierto] = useState(false);
   const [interfaz, setInterfaz] = useState(() => {
-    const interfazGuardada = localStorage.getItem(INTERFAZ_KEY);
-    const interfazInicial = interfazGuardada === "right" ? "right" : "left";
+    const interfazInicial = localStorage.getItem(INTERFAZ_KEY) === "right" ? "right" : "left";
     document.documentElement.dataset.hand = interfazInicial;
     return interfazInicial;
   });
-
->>>>>>> Stashed changes
   const [tema, setTema] = useState(() => {
-    const temaGuardado = localStorage.getItem(TEMA_KEY);
-    const temaInicial = temaGuardado === "light" ? "light" : "dark";
+    const temaInicial = localStorage.getItem(TEMA_KEY) === "light" ? "light" : "dark";
     document.documentElement.dataset.theme = temaInicial;
     return temaInicial;
   });
@@ -58,11 +46,25 @@ function Header() {
     };
   }, [menuAbierto]);
 
+  useEffect(() => {
+    let activo = true;
+    obtenerProductos()
+      .then((datos) => {
+        if (activo) setCategorias(agruparPorCategoria(datos).map((categoria) => categoria.nombre));
+      })
+      .catch(() => {
+        if (activo) setCategorias([]);
+      });
+
+    return () => {
+      activo = false;
+    };
+  }, []);
+
   const alternarTema = (event) => {
     const nuevoTema = tema === "dark" ? "light" : "dark";
     const raiz = document.documentElement;
     const movimientoReducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
     localStorage.setItem(TEMA_KEY, nuevoTema);
 
     const aplicarTema = () => {
@@ -87,11 +89,7 @@ function Header() {
     raiz.style.setProperty("--theme-wave-radius", `${radio}px`);
     document.startViewTransition(aplicarTema);
   };
-  const { articulos } = useCarrito();
-  const [categorias, setCategorias] = useState([]);
 
-<<<<<<< Updated upstream
-=======
   const alternarInterfaz = () => {
     const nuevaInterfaz = interfaz === "left" ? "right" : "left";
     localStorage.setItem(INTERFAZ_KEY, nuevaInterfaz);
@@ -100,33 +98,8 @@ function Header() {
   };
 
   const cerrarMenu = () => setMenuAbierto(false);
-
-  // Las categorías salen del catálogo; se recargan cuando el panel de administración lo cambia.
->>>>>>> Stashed changes
-  useEffect(() => {
-    let activo = true;
-    obtenerProductos()
-      .then((datos) => activo && setCategorias(agruparPorCategoria(datos).map((c) => c.nombre)))
-      .catch(() => {}); // sin datos la franja simplemente queda sin categorías
-    return () => {
-      activo = false;
-    };
-  }, []);
-
   const primerNombre = esUsuario ? usuario.nombre.split(" ")[0] : "";
 
-      <div className="controls">
-        <button className="btn">Interfaz: zurda</button>
-        <button
-          className="btn"
-          type="button"
-          onClick={alternarTema}
-          aria-label={`Activar modo ${tema === "dark" ? "claro" : "oscuro"}`}
-          aria-pressed={tema === "dark"}
-          title={`Activar modo ${tema === "dark" ? "claro" : "oscuro"}`}
-        >
-          {tema === "dark" ? "🌙" : "☀️"}
-        </button>
   return (
     <header className="site-header">
       <div className="topbar">
@@ -134,7 +107,6 @@ function Header() {
           left<span>tools</span>
         </Link>
 
-        {/* key: al cambiar de página la barra se reinicia con el texto de esa página */}
         <SearchBar key={pathname + search} />
 
         <div className="hdr-acciones">
@@ -172,15 +144,14 @@ function Header() {
             <span className="hdr-carrito__icono" aria-hidden="true">🛒</span>
             <span className="hdr-carrito__n" aria-hidden="true">{articulos}</span>
             <strong>Carrito</strong>
-            <span className="sr"> ({articulos} {articulos === 1 ? "artículo" : "artículos"})</span>
+            <span className="sr">
+              ({articulos} {articulos === 1 ? "artículo" : "artículos"})
+            </span>
           </NavLink>
         </div>
       </div>
 
       <nav className="subnav" aria-label="Categorías">
-<<<<<<< Updated upstream
-        <Link className="subnav__todo" to="/">☰ Todo</Link>
-=======
         <button
           type="button"
           className="subnav__todo"
@@ -191,7 +162,6 @@ function Header() {
           ☰ Todo
         </button>
 
->>>>>>> Stashed changes
         <ul className="subnav__lista">
           {categorias.map((nombre) => (
             <li key={nombre}>
@@ -199,11 +169,8 @@ function Header() {
             </li>
           ))}
         </ul>
+
         <div className="subnav__ajustes">
-<<<<<<< Updated upstream
-          <button type="button" className="subnav__btn">Interfaz: zurda</button>
-          <button type="button" className="subnav__btn" aria-label="Cambiar tema">🌙</button>
-=======
           <button
             type="button"
             className="subnav__btn"
@@ -213,7 +180,6 @@ function Header() {
           >
             Interfaz: {interfaz === "left" ? "zurda" : "diestra"}
           </button>
-
           <button
             type="button"
             className="subnav__btn"
@@ -224,7 +190,6 @@ function Header() {
           >
             {tema === "dark" ? "🌙" : "☀️"}
           </button>
->>>>>>> Stashed changes
         </div>
       </nav>
 
@@ -277,9 +242,6 @@ function Header() {
                 )}
                 <Link to="/favoritos" onClick={cerrarMenu}>Mis favoritos</Link>
                 <Link to="/carrito" onClick={cerrarMenu}>Mi carrito</Link>
-                {esAdmin && (
-                  <Link to="/admin" onClick={cerrarMenu}>Administración</Link>
-                )}
               </section>
 
               <section className="menu-panel__seccion">
