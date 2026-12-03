@@ -11,7 +11,7 @@ const PAGE_SIZE = 20;
  * recibe un texto y muestra las tarjetas que coinciden. Más adelante este
  * mismo lugar servirá para mostrar los resultados de filtros y ordenamiento.
  */
-function ListaResultados({ consulta }) {
+function ListaResultados({ consulta, categoria }) {
   const [productos, setProductos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
@@ -35,12 +35,14 @@ function ListaResultados({ consulta }) {
     return <p className="catalog__status" role="alert">{error}</p>;
   }
 
-  const resultados = buscarProductos(productos, consulta);
+  const resultados = categoria
+    ? productos.filter((p) => p.categoria === categoria)
+    : buscarProductos(productos, consulta);
 
   if (resultados.length === 0) {
     return (
       <p className="empty" role="status">
-        No se encontraron productos para «{consulta}».
+        No se encontraron productos para «{categoria || consulta}».
       </p>
     );
   }
@@ -79,12 +81,18 @@ function ListaResultados({ consulta }) {
 function Resultados() {
   const [params] = useSearchParams();
   const consulta = (params.get("q") ?? "").trim();
+  const categoria = (params.get("categoria") ?? "").trim();
 
   return (
     <main className="container">
       <p><Link to="/">← Volver al catálogo</Link></p>
 
-      {consulta ? (
+      {categoria ? (
+        <>
+          <h1>{categoria}</h1>
+          <ListaResultados key={`c-${categoria}`} categoria={categoria} />
+        </>
+      ) : consulta ? (
         <>
           <h1>Resultados para «{consulta}»</h1>
           {/* key: al buscar otro texto, la lista vuelve a la página 1 */}

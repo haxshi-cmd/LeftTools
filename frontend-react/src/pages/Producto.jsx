@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import GaleriaProducto from "../components/GaleriaProducto";
 import TiendasProducto from "../components/TiendasProducto";
 import CompartirProducto from "../components/CompartirProducto";
 import FavoritoBoton from "../components/FavoritoBoton";
+import AgregarCarritoBoton from "../components/AgregarCarritoBoton";
+import { useAuth } from "../context/AuthContext";
+import { useCarrito } from "../context/CarritoContext";
+import { MAX_POR_PRODUCTO } from "../utils/carrito";
 import { obtenerFicha } from "../services/productosService";
 import "../styles/ficha.css";
 
@@ -34,6 +38,10 @@ function irATiendas() {
 function Ficha({ id, onReintentar }) {
   const [estado, setEstado] = useState({ cargando: true, ficha: null, error: "" });
   const { cargando, ficha, error } = estado;
+  const [cantidad, setCantidad] = useState(1);
+  const navigate = useNavigate();
+  const { puede, abrirAcceso } = useAuth();
+  const { agregar } = useCarrito();
 
   useEffect(() => {
     let activo = true;
@@ -101,6 +109,21 @@ function Ficha({ id, onReintentar }) {
   }
 
   const stock = disponibilidad(ficha);
+  const sinExistencias = stock.clase === "no";
+  const maximo = Math.max(1, Math.min(MAX_POR_PRODUCTO, ficha.stock || MAX_POR_PRODUCTO));
+
+  // "Comprar ahora": agrega las piezas y sigue al pago (pide cuenta si hace falta).
+  function comprarAhora() {
+    agregar(ficha, cantidad);
+    if (!puede("comprar")) {
+      abrirAcceso({
+        motivo: "Inicia sesión o crea una cuenta para pagar. Tu carrito se conserva.",
+        alExito: () => navigate("/pago")
+      });
+      return;
+    }
+    navigate("/pago");
+  }
 
   return (
     <article className="ficha">
@@ -135,6 +158,35 @@ function Ficha({ id, onReintentar }) {
               ))}
             </ul>
           )}
+
+          <div className="ficha__compra-caja">
+            <label className="linea__cantidad">
+              <span>Cantidad</span>
+              <select
+                value={Math.min(cantidad, maximo)}
+                onChange={(e) => setCantidad(Number(e.target.value))}
+                disabled={sinExistencias}
+              >
+                {Array.from({ length: maximo }, (_, i) => i + 1).map((n) => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+            <AgregarCarritoBoton
+              producto={ficha}
+              variante="ficha"
+              cantidad={Math.min(cantidad, maximo)}
+              deshabilitado={sinExistencias}
+            />
+            <button
+              type="button"
+              className="btn btn--acento ficha__boton"
+              onClick={comprarAhora}
+              disabled={sinExistencias}
+            >
+              Comprar ahora
+            </button>
+          </div>
 
           <div className="ficha__acciones">
             <button type="button" className="btn btn--acento ficha__boton" onClick={irATiendas}>
