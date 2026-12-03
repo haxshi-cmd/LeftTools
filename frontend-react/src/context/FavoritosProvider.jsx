@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FavoritosContext } from "./FavoritosContext";
 import { useAuth } from "./AuthContext";
+import { useNotificaciones } from "./NotificacionesContext";
 import { claveFavoritos, guardarFavoritos, leerFavoritos } from "../utils/favoritos";
 
 /**
@@ -10,10 +11,16 @@ import { claveFavoritos, guardarFavoritos, leerFavoritos } from "../utils/favori
  */
 function FavoritosProvider({ children }) {
   const { usuario, puede, abrirAcceso } = useAuth();
+  const { exito, info } = useNotificaciones();
   const uid = usuario?.id ?? null;
 
   const [lista, setLista] = useState(() => ({ uid, ids: leerFavoritos(uid) }));
-  const [anuncio, setAnuncio] = useState("");
+
+  // La lista más reciente, para que «Deshacer» no use una copia vieja.
+  const listaRef = useRef(lista);
+  useEffect(() => {
+    listaRef.current = lista;
+  }, [lista]);
 
   // Cambió la persona (entró, salió u otra cuenta): se carga su lista.
   if (lista.uid !== uid) setLista({ uid, ids: leerFavoritos(uid) });
@@ -42,7 +49,11 @@ function FavoritosProvider({ children }) {
           alExito: (cuenta) => {
             const actuales = leerFavoritos(cuenta.id);
             if (!actuales.includes(id)) guardarFavoritos(cuenta.id, [...actuales, id]);
-            setAnuncio(`${nombre} agregado a favoritos`);
+            exito({
+              clave: "favoritos",
+              texto: `«${nombre}» se guardó en favoritos`,
+              accion: { texto: "Ver favoritos", a: "/favoritos" }
+            });
           }
         });
         return;
@@ -52,9 +63,31 @@ function FavoritosProvider({ children }) {
       const ids = yaEs ? lista.ids.filter((x) => x !== id) : [...lista.ids, id];
       guardarFavoritos(uid, ids);
       setLista({ uid, ids });
-      setAnuncio(yaEs ? `${nombre} quitado de favoritos` : `${nombre} agregado a favoritos`);
+
+      if (!yaEs) {
+        exito({
+          clave: "favoritos",
+          texto: `«${nombre}» se guardó en favoritos`,
+          accion: { texto: "Ver favoritos", a: "/favoritos" }
+        });
+        return;
+      }
+      info({
+        clave: "favoritos",
+        texto: `«${nombre}» se quitó de favoritos`,
+        accion: {
+          texto: "Deshacer",
+          alHacerClic: () => {
+            const actual = listaRef.current;
+            if (actual.uid !== uid || actual.ids.includes(id)) return;
+            const devuelta = [...actual.ids, id];
+            guardarFavoritos(uid, devuelta);
+            setLista({ uid, ids: devuelta });
+          }
+        }
+      });
     },
-    [lista, uid, puede, abrirAcceso]
+    [lista, uid, puede, abrirAcceso, exito, info]
   );
 
   const valor = useMemo(() => {
@@ -70,10 +103,6 @@ function FavoritosProvider({ children }) {
   return (
     <FavoritosContext.Provider value={valor}>
       {children}
-      {/* Avisa a los lectores de pantalla cuando se agrega o quita un favorito */}
-      <p className="sr" role="status" aria-live="polite">
-        {anuncio}
-      </p>
     </FavoritosContext.Provider>
   );
 }

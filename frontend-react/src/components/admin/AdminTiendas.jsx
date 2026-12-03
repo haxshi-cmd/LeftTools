@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import FormularioTienda from "./FormularioTienda";
 import Aviso from "./Aviso";
+import { useNotificaciones } from "../../context/NotificacionesContext";
 import { useAdminApi } from "./useAdminApi";
 import { eliminarTienda, listarProductos, listarTiendas } from "../../services/adminService";
 import { urlMapa } from "../../utils/mapas";
@@ -8,6 +9,7 @@ import { urlMapa } from "../../utils/mapas";
 /** Pestaña «Tiendas»: registrar, editar y eliminar tiendas (HU04.4). */
 function AdminTiendas() {
   const ejecutar = useAdminApi();
+  const { confirmar } = useNotificaciones();
   const [tiendas, setTiendas] = useState([]);
   const [productos, setProductos] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -39,7 +41,13 @@ function AdminTiendas() {
   };
 
   const eliminar = async (tienda) => {
-    if (!window.confirm(`¿Eliminar la tienda «${tienda.nombre}»? Dejará de aparecer en los productos que la tenían. No se puede deshacer.`)) return;
+    const acepta = await confirmar({
+      titulo: "¿Eliminar la tienda?",
+      texto: `«${tienda.nombre}» dejará de aparecer en los productos que la tenían. No se puede deshacer.`,
+      confirmar: "Eliminar",
+      peligro: true
+    });
+    if (!acepta) return;
     setOcupado(true);
     setMensaje(null);
     try {

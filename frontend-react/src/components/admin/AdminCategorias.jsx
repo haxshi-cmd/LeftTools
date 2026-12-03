@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import CampoAdmin from "./CampoAdmin";
 import Aviso from "./Aviso";
+import { useNotificaciones } from "../../context/NotificacionesContext";
 import { useAdminApi } from "./useAdminApi";
 import {
   actualizarCategoria, crearCategoria, eliminarCategoria, listarCategorias
@@ -89,6 +90,7 @@ function FormularioCategoria({ categoria, onGuardada, onCancelar }) {
 /** Pestaña «Categorías»: crear, editar y eliminar (HU04.3). */
 function AdminCategorias() {
   const ejecutar = useAdminApi();
+  const { confirmar } = useNotificaciones();
   const [categorias, setCategorias] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [mensaje, setMensaje] = useState(null);
@@ -116,7 +118,13 @@ function AdminCategorias() {
   };
 
   const eliminar = async (categoria) => {
-    if (!window.confirm(`¿Eliminar la categoría «${categoria.nombre}»? Esta acción no se puede deshacer.`)) return;
+    const acepta = await confirmar({
+      titulo: "¿Eliminar la categoría?",
+      texto: `«${categoria.nombre}» se eliminará. Esta acción no se puede deshacer.`,
+      confirmar: "Eliminar",
+      peligro: true
+    });
+    if (!acepta) return;
     setOcupado(true);
     setMensaje(null);
     try {

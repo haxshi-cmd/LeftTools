@@ -6,6 +6,7 @@ import "./styles/carrito.css";
 import ReactDOM from "react-dom/client";
 import { HashRouter } from "react-router-dom";
 import App from "./App.jsx";
+import NotificacionesProvider from "./context/NotificacionesProvider";
 import AuthProvider from "./context/AuthProvider";
 import FavoritosProvider from "./context/FavoritosProvider";
 import CarritoProvider from "./context/CarritoProvider";
@@ -16,13 +17,15 @@ ReactDOM.createRoot(
 ).render(
   <React.StrictMode>
     <HashRouter>
-      <AuthProvider>
-        <FavoritosProvider>
-          <CarritoProvider>
-            <App />
-          </CarritoProvider>
-        </FavoritosProvider>
-      </AuthProvider>
+      <NotificacionesProvider>
+        <AuthProvider>
+          <FavoritosProvider>
+            <CarritoProvider>
+              <App />
+            </CarritoProvider>
+          </FavoritosProvider>
+        </AuthProvider>
+      </NotificacionesProvider>
     </HashRouter>
   </React.StrictMode>
 );

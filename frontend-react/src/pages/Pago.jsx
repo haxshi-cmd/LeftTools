@@ -175,7 +175,7 @@ function Pago() {
         // Solo se conserva lo mínimo para el comprobante; nunca el número completo ni el CVV.
         pago: { marca: marcaTarjeta(num), tipo: v.tipo, ultimos4: num.slice(-4) }
       });
-      vaciar();
+      vaciar({ silencioso: true }); // el pedido ya se pagó: no se ofrece «Deshacer»
       setProcesando(false);
       setV((a) => ({ ...a, numero: "", titular: "", vence: "", cvv: "" }));
     }, 1500);
