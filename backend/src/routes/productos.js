@@ -13,15 +13,7 @@ router.get("/destacados", async (req, res) => {
       ? Math.min(Math.max(limiteSolicitado, 1), 24)
       : 4; // la sección de inicio tiene 4 espacios
 
-    /* --- CONSULTA ANTERIOR (ya no sirve) ---
-       Filtraba con la columna `destacado`, que ya no existe en la base de
-       datos actual (se reemplazó por `popularidad`):
-         WHERE p.destacado = 1
-           AND p.estado = 'activo'
-           AND c.activa = 1
-         ORDER BY p.fecha_creacion DESC, p.id_producto DESC
-    */
-    const [productos] = await db.execute(
+    const { rows: productos } = await db.query(
       `SELECT
          p.id_producto,
          p.nombre,
@@ -37,10 +29,10 @@ router.get("/destacados", async (req, res) => {
        INNER JOIN categorias AS c
          ON c.id_categoria = p.id_categoria
        WHERE p.estado = 'activo'
-         AND c.activa = 1
-       ORDER BY (p.popularidad IS NULL), p.popularidad DESC,
+         AND c.activa = true
+       ORDER BY p.popularidad DESC NULLS LAST,
                 p.fecha_creacion DESC, p.id_producto DESC
-       LIMIT ?`,
+       LIMIT $1`,
       [limite]
     );
 
@@ -56,7 +48,7 @@ router.get("/destacados", async (req, res) => {
 // GET /api/productos  -> catálogo completo (solo productos activos)
 router.get("/", async (_req, res) => {
   try {
-    const [productos] = await db.execute(
+    const { rows: productos } = await db.query(
       `SELECT
          p.id_producto,
          p.nombre,
@@ -69,7 +61,7 @@ router.get("/", async (_req, res) => {
        INNER JOIN categorias AS c
          ON c.id_categoria = p.id_categoria
        WHERE p.estado = 'activo'
-         AND c.activa = 1
+         AND c.activa = true
        ORDER BY p.id_producto`
     );
 
@@ -93,13 +85,13 @@ router.get("/:id", async (req, res) => {
   const texto = req.params.id;
   const id = Number(texto);
 
-  // Solo dígitos, y dentro del rango INT UNSIGNED de MySQL/MariaDB: 1 … 4 294 967 295
-  if (!/^\d+$/.test(texto) || !Number.isSafeInteger(id) || id < 1 || id > 4294967295) {
+  // Solo dígitos, y dentro del rango de INTEGER de PostgreSQL: 1 … 2 147 483 647
+  if (!/^\d+$/.test(texto) || !Number.isSafeInteger(id) || id < 1 || id > 2147483647) {
     return res.status(404).json({ mensaje: "Producto no encontrado." });
   }
 
   try {
-    const [filas] = await db.execute(
+    const { rows: filas } = await db.query(
       `SELECT
          p.id_producto,
          p.nombre,
@@ -115,9 +107,9 @@ router.get("/:id", async (req, res) => {
        FROM productos AS p
        INNER JOIN categorias AS c
          ON c.id_categoria = p.id_categoria
-       WHERE p.id_producto = ?
+       WHERE p.id_producto = $1
          AND p.estado IN ('activo', 'agotado')
-         AND c.activa = 1`,
+         AND c.activa = true`,
       [id]
     );
 
@@ -127,24 +119,24 @@ router.get("/:id", async (req, res) => {
 
     const producto = filas[0];
 
-    const [[etiquetas], [fotos], [tiendas]] = await Promise.all([
-      db.execute(
+    const [resEtiquetas, resFotos, resTiendas] = await Promise.all([
+      db.query(
         `SELECT e.nombre
          FROM producto_etiqueta AS pe
          INNER JOIN etiquetas AS e
            ON e.id_etiqueta = pe.id_etiqueta
-         WHERE pe.id_producto = ?
+         WHERE pe.id_producto = $1
          ORDER BY e.nombre`,
         [id]
       ),
-      db.execute(
+      db.query(
         `SELECT url, descripcion
          FROM producto_imagenes
-         WHERE id_producto = ?
+         WHERE id_producto = $1
          ORDER BY orden, id_imagen`,
         [id]
       ),
-      db.execute(
+      db.query(
         `SELECT
            t.id_tienda,
            t.nombre,
@@ -157,12 +149,16 @@ router.get("/:id", async (req, res) => {
          FROM producto_tienda AS pt
          INNER JOIN tiendas AS t
            ON t.id_tienda = pt.id_tienda
-         WHERE pt.id_producto = ?
-           AND t.activa = 1
+         WHERE pt.id_producto = $1
+           AND t.activa = true
          ORDER BY pt.disponible DESC, t.nombre`,
         [id]
       )
     ]);
+
+    const etiquetas = resEtiquetas.rows;
+    const fotos = resFotos.rows;
+    const tiendas = resTiendas.rows;
 
     // La foto principal (productos.imagen_url) va siempre primero;
     // después, las adicionales sin repetir ninguna dirección.

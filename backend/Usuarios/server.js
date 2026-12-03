@@ -1,11 +1,11 @@
 // Servicio de cuentas y perfil de LeftTools (F03).
-// Instalar: npm install   |   Encender: npm start   (y activar XAMPP / MariaDB)
+// Instalar: npm install   |   Encender: npm start   (base de datos: Supabase / PostgreSQL)
 // Configuración en el archivo .env (hay un ejemplo en .env.example).
 require("dotenv").config();
 const crypto = require("crypto");
 const express = require("express");
 const cors = require("cors");
-const mysql = require("mysql2/promise");
+const { Pool } = require("pg");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const { crearLimitador } = require("./limitador");
@@ -40,14 +40,15 @@ app.use(cors({
 }));
 app.use(express.json({ limit: "20kb" }));
 
-const db = mysql.createPool({
-  host: process.env.DB_HOST || "localhost",
-  port: Number(process.env.DB_PORT || 3306),
-  user: process.env.DB_USER || "root",
-  password: process.env.DB_PASSWORD || "",
-  database: process.env.DB_NAME || "usuarios",
-  waitForConnections: true,
-  connectionLimit: 10
+if (!process.env.DATABASE_URL) {
+  console.error("Falta DATABASE_URL en el archivo .env (cadena de conexión de Supabase).");
+  process.exit(1);
+}
+
+const db = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
+  max: 10
 });
 
 // Columnas que se leen del usuario (se pide la contraseña solo donde hace falta).
@@ -105,7 +106,7 @@ async function requiereSesion(req, res, next) {
   }
 
   try {
-    const [filas] = await db.query(`SELECT ${CAMPOS} FROM usuarios WHERE id_usuario = ?`, [id]);
+    const { rows: filas } = await db.query(`SELECT ${CAMPOS} FROM usuarios WHERE id_usuario = $1`, [id]);
     if (filas.length === 0) {
       return res.status(401).json({ error: "Sesión inválida. Inicia sesión de nuevo." });
     }
@@ -134,24 +135,26 @@ app.post("/api/registro", async (req, res) => {
         campos: { correo: "Ese correo ya está registrado." }
       });
 
-    const [existe] = await db.query("SELECT id_usuario FROM usuarios WHERE correo = ?", [valores.correo]);
+    const { rows: existe } = await db.query("SELECT id_usuario FROM usuarios WHERE correo = $1", [valores.correo]);
     if (existe.length > 0) return duplicado();
 
     const hash = await bcrypt.hash(valores.contrasena, RONDAS_BCRYPT);
     let insertId;
     try {
-      [{ insertId }] = await db.query(
+      const resultado = await db.query(
         `INSERT INTO usuarios (nombre, telefono, correo, contrasena, proveedor, rfcempresarial)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [valores.nombre, valores.telefono, valores.correo, hash, valores.proveedor ? 1 : 0, valores.rfcempresarial]
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING id_usuario`,
+        [valores.nombre, valores.telefono, valores.correo, hash, Boolean(valores.proveedor), valores.rfcempresarial]
       );
+      insertId = resultado.rows[0].id_usuario;
     } catch (err) {
       // Dos registros simultáneos con el mismo correo: la llave única de la base decide.
-      if (err && err.code === "ER_DUP_ENTRY") return duplicado();
+      if (err && err.code === "23505") return duplicado(); // violación de llave única en PostgreSQL
       throw err;
     }
 
-    const [filas] = await db.query(`SELECT ${CAMPOS} FROM usuarios WHERE id_usuario = ?`, [insertId]);
+    const { rows: filas } = await db.query(`SELECT ${CAMPOS} FROM usuarios WHERE id_usuario = $1`, [insertId]);
     // La cuenta queda con la sesión iniciada: no hace falta volver a escribir los datos.
     res.status(201).json({
       mensaje: "Cuenta creada.",
@@ -184,8 +187,8 @@ app.post("/api/login", async (req, res) => {
       });
     }
 
-    const [filas] = await db.query(
-      `SELECT ${CAMPOS}, contrasena FROM usuarios WHERE correo = ?`,
+    const { rows: filas } = await db.query(
+      `SELECT ${CAMPOS}, contrasena FROM usuarios WHERE correo = $1`,
       [correoNormal]
     );
     const usuario = filas[0];
@@ -202,7 +205,7 @@ app.post("/api/login", async (req, res) => {
       ok = textoIgual(contrasena, usuario.contrasena);
       if (ok) {
         const hash = await bcrypt.hash(contrasena, RONDAS_BCRYPT);
-        await db.query("UPDATE usuarios SET contrasena = ? WHERE id_usuario = ?", [hash, usuario.id_usuario]);
+        await db.query("UPDATE usuarios SET contrasena = $1 WHERE id_usuario = $2", [hash, usuario.id_usuario]);
       }
     }
 
@@ -239,11 +242,11 @@ app.put("/api/perfil", requiereSesion, async (req, res) => {
     }
 
     await db.query(
-      `UPDATE usuarios SET ${columnas.map((c) => `${c} = ?`).join(", ")} WHERE id_usuario = ?`,
+      `UPDATE usuarios SET ${columnas.map((c, i) => `${c} = $${i + 1}`).join(", ")} WHERE id_usuario = $${columnas.length + 1}`,
       [...columnas.map((c) => valores[c]), req.usuario.id_usuario]
     );
 
-    const [filas] = await db.query(`SELECT ${CAMPOS} FROM usuarios WHERE id_usuario = ?`, [req.usuario.id_usuario]);
+    const { rows: filas } = await db.query(`SELECT ${CAMPOS} FROM usuarios WHERE id_usuario = $1`, [req.usuario.id_usuario]);
     res.json({ mensaje: "Perfil actualizado.", usuario: datosPublicos(filas[0]) });
   } catch (err) {
     errorServidor(res, err);

@@ -17,6 +17,7 @@ app.get("/api/estado", async (_req, res) => {
     await db.query("SELECT 1");
     res.json({ estado: "ok", baseDatos: "conectada" });
   } catch (error) {
+    console.error("Error de base de datos:", error.message);
     res.status(500).json({ estado: "error", baseDatos: "no disponible" });
   }
 });
