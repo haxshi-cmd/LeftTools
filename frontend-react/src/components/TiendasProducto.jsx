@@ -25,6 +25,11 @@ function TiendasProducto({ tiendas = [] }) {
             <div className="tienda__datos">
               <h3 className="tienda__nombre">{tienda.nombre}</h3>
               {direccion && <p className="tienda__linea">{direccion}</p>}
+              {tienda.horario && (
+                <p className="tienda__linea">
+                  <span aria-hidden="true">🕒</span> {tienda.horario}
+                </p>
+              )}
               {telefono && (
                 <p className="tienda__linea">
                   <a href={`tel:${telefono}`}>{tienda.telefono}</a>

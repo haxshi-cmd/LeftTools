@@ -143,6 +143,7 @@ router.get("/:id", async (req, res) => {
            t.direccion,
            t.ciudad,
            t.telefono,
+           t.horario,
            t.latitud,
            t.longitud,
            pt.disponible

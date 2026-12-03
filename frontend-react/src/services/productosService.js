@@ -75,6 +75,17 @@ export function obtenerProductos() {
   return productosEnMemoria;
 }
 
+/**
+ * El panel de administración (F04) llama a esto después de crear, editar o
+ * eliminar algo: el catálogo guardado en memoria se descarta y quien lo esté
+ * mostrando (por ejemplo el menú de categorías) se vuelve a cargar.
+ */
+export const EVENTO_CATALOGO = "lefttools:catalogo-actualizado";
+export function invalidarCatalogo() {
+  productosEnMemoria = null;
+  window.dispatchEvent(new Event(EVENTO_CATALOGO));
+}
+
 async function cargarProductos() {
   try {
     const respuesta = await fetch(`${API_URL}/productos`);
@@ -137,6 +148,7 @@ function normalizarFicha(fila) {
       direccion: t.direccion ?? "",
       ciudad: t.ciudad ?? "",
       telefono: t.telefono ?? "",
+      horario: t.horario ?? "",
       latitud: coordenada(t.latitud),
       longitud: coordenada(t.longitud),
       disponible: t.disponible == null ? true : Boolean(Number(t.disponible))
