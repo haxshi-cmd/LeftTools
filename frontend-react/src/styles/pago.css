@@ -2,9 +2,19 @@
    Pago: dirección de envío, método de pago con tarjeta y confirmación.
    Los campos usan .campo de formularios.css.
    ==================================================================== */
-.pago { display: grid; gap: 1.5rem; align-items: start; margin-top: 1rem; grid-template-columns: minmax(0, 1fr) 340px; }
-.pago__pasos { display: grid; gap: 1rem; }
-@media (max-width: 859px) { .pago { grid-template-columns: minmax(0, 1fr); } }
+.pago {
+  display: grid; gap: 1.5rem; align-items: start; margin-top: 1rem;
+  grid-template-columns: minmax(0, 1fr) 340px; grid-template-areas: "pasos resumen";
+}
+.pago__pasos { display: grid; gap: 1rem; grid-area: pasos; }
+.pago > .resumen { grid-area: resumen; }
+[data-hand="left"] .pago {
+  grid-template-columns: 340px minmax(0, 1fr); grid-template-areas: "resumen pasos";
+}
+@media (max-width: 859px) {
+  .pago { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pasos" "resumen"; }
+  [data-hand="left"] .pago { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pasos" "resumen"; }
+}
 
 .paso { padding: 1.1rem 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
 .paso h2 { display: flex; align-items: center; gap: .6rem; margin: 0 0 1rem; font-size: 1.15rem; }

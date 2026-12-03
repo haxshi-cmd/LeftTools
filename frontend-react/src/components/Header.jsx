@@ -10,6 +10,7 @@ import { agruparPorCategoria, enlaceCategoria } from "../utils/categorias";
 import "../styles/global.css";
 
 const TEMA_KEY = "lefttools-theme";
+const INTERFAZ_KEY = "lefttools-hand";
 
 import "../styles/tienda.css";
 
@@ -21,12 +22,41 @@ function Header() {
   const { pathname, search } = useLocation();
   const { usuario, esUsuario, esInvitado, abrirAcceso, cerrarSesion } = useAuth();
   const { total: totalFavoritos } = useFavoritos();
+<<<<<<< Updated upstream
+=======
+  const { articulos } = useCarrito();
+  const [categorias, setCategorias] = useState([]);
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  const [interfaz, setInterfaz] = useState(() => {
+    const interfazGuardada = localStorage.getItem(INTERFAZ_KEY);
+    const interfazInicial = interfazGuardada === "right" ? "right" : "left";
+    document.documentElement.dataset.hand = interfazInicial;
+    return interfazInicial;
+  });
+
+>>>>>>> Stashed changes
   const [tema, setTema] = useState(() => {
     const temaGuardado = localStorage.getItem(TEMA_KEY);
     const temaInicial = temaGuardado === "light" ? "light" : "dark";
     document.documentElement.dataset.theme = temaInicial;
     return temaInicial;
   });
+
+  useEffect(() => {
+    if (!menuAbierto) return undefined;
+
+    const cerrarConEscape = (event) => {
+      if (event.key === "Escape") setMenuAbierto(false);
+    };
+    const overflowAnterior = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", cerrarConEscape);
+
+    return () => {
+      document.body.style.overflow = overflowAnterior;
+      window.removeEventListener("keydown", cerrarConEscape);
+    };
+  }, [menuAbierto]);
 
   const alternarTema = (event) => {
     const nuevoTema = tema === "dark" ? "light" : "dark";
@@ -60,6 +90,19 @@ function Header() {
   const { articulos } = useCarrito();
   const [categorias, setCategorias] = useState([]);
 
+<<<<<<< Updated upstream
+=======
+  const alternarInterfaz = () => {
+    const nuevaInterfaz = interfaz === "left" ? "right" : "left";
+    localStorage.setItem(INTERFAZ_KEY, nuevaInterfaz);
+    document.documentElement.dataset.hand = nuevaInterfaz;
+    setInterfaz(nuevaInterfaz);
+  };
+
+  const cerrarMenu = () => setMenuAbierto(false);
+
+  // Las categorías salen del catálogo; se recargan cuando el panel de administración lo cambia.
+>>>>>>> Stashed changes
   useEffect(() => {
     let activo = true;
     obtenerProductos()
@@ -135,7 +178,20 @@ function Header() {
       </div>
 
       <nav className="subnav" aria-label="Categorías">
+<<<<<<< Updated upstream
         <Link className="subnav__todo" to="/">☰ Todo</Link>
+=======
+        <button
+          type="button"
+          className="subnav__todo"
+          aria-expanded={menuAbierto}
+          aria-controls="header-menu-panel"
+          onClick={() => setMenuAbierto(true)}
+        >
+          ☰ Todo
+        </button>
+
+>>>>>>> Stashed changes
         <ul className="subnav__lista">
           {categorias.map((nombre) => (
             <li key={nombre}>
@@ -144,10 +200,121 @@ function Header() {
           ))}
         </ul>
         <div className="subnav__ajustes">
+<<<<<<< Updated upstream
           <button type="button" className="subnav__btn">Interfaz: zurda</button>
           <button type="button" className="subnav__btn" aria-label="Cambiar tema">🌙</button>
+=======
+          <button
+            type="button"
+            className="subnav__btn"
+            onClick={alternarInterfaz}
+            aria-label={`Cambiar a interfaz ${interfaz === "left" ? "diestra" : "zurda"}`}
+            aria-pressed={interfaz === "right"}
+          >
+            Interfaz: {interfaz === "left" ? "zurda" : "diestra"}
+          </button>
+
+          <button
+            type="button"
+            className="subnav__btn"
+            onClick={alternarTema}
+            aria-label={`Activar modo ${tema === "dark" ? "claro" : "oscuro"}`}
+            aria-pressed={tema === "dark"}
+            title={`Activar modo ${tema === "dark" ? "claro" : "oscuro"}`}
+          >
+            {tema === "dark" ? "🌙" : "☀️"}
+          </button>
+>>>>>>> Stashed changes
         </div>
       </nav>
+
+      {menuAbierto && (
+        <div className="menu-lateral">
+          <button
+            type="button"
+            className="menu-lateral__fondo"
+            aria-label="Cerrar menú"
+            onClick={cerrarMenu}
+          />
+
+          <aside
+            id="header-menu-panel"
+            className="menu-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="menu-panel-saludo"
+          >
+            <div className="menu-panel__cabecera">
+              <span className="menu-panel__usuario" aria-hidden="true">◉</span>
+              <h2 id="menu-panel-saludo">
+                {esUsuario ? `Hola, ${primerNombre}` : "Hola, identifícate"}
+              </h2>
+              <button
+                type="button"
+                className="menu-panel__cerrar"
+                aria-label="Cerrar menú"
+                onClick={cerrarMenu}
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="menu-panel__contenido">
+              <section className="menu-panel__seccion">
+                <h3>Tu cuenta</h3>
+                {esUsuario ? (
+                  <Link to="/perfil" onClick={cerrarMenu}>Mi perfil</Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      cerrarMenu();
+                      abrirAcceso();
+                    }}
+                  >
+                    Iniciar sesión o crear cuenta
+                  </button>
+                )}
+                <Link to="/favoritos" onClick={cerrarMenu}>Mis favoritos</Link>
+                <Link to="/carrito" onClick={cerrarMenu}>Mi carrito</Link>
+                {esAdmin && (
+                  <Link to="/admin" onClick={cerrarMenu}>Administración</Link>
+                )}
+              </section>
+
+              <section className="menu-panel__seccion">
+                <h3>Buscar por categoría</h3>
+                <Link to="/" onClick={cerrarMenu}>Ver todos los productos</Link>
+                {categorias.map((nombre) => (
+                  <Link
+                    key={nombre}
+                    to={enlaceCategoria(nombre)}
+                    onClick={cerrarMenu}
+                  >
+                    {nombre}
+                  </Link>
+                ))}
+              </section>
+
+              <section className="menu-panel__seccion menu-panel__ajustes">
+                <h3>Preferencias</h3>
+                <button type="button" onClick={alternarInterfaz}>
+                  Interfaz: {interfaz === "left" ? "zurda" : "diestra"}
+                  <span aria-hidden="true">›</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={alternarTema}
+                  aria-pressed={tema === "dark"}
+                >
+                  Tema: {tema === "dark" ? "oscuro" : "claro"}
+                  <span aria-hidden="true">{tema === "dark" ? "🌙" : "☀️"}</span>
+                </button>
+              </section>
+            </div>
+          </aside>
+        </div>
+      )}
     </header>
   );
 }

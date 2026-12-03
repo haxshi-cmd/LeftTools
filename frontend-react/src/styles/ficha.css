@@ -41,6 +41,7 @@
 
 /* Acciones */
 .ficha__acciones { display: flex; flex-wrap: wrap; gap: .6rem; }
+[data-hand="right"] .ficha__acciones { justify-content: flex-end; }
 .ficha__acciones .btn, .tienda__mapa, .compartir .btn { justify-content: center; gap: .5rem; }
 .btn--acento { color: var(--on-accent); background: var(--accent); border-color: var(--accent); font-weight: 700; }
 .btn--acento:hover { background: var(--accent); filter: brightness(1.1); }
