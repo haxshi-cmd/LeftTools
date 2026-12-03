@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { CarritoContext } from "./CarritoContext";
 import { useAuth } from "./AuthContext";
+import { useNotificaciones } from "./NotificacionesContext";
 import {
   MAX_POR_PRODUCTO, calcularTotales, claveCarrito, fusionar, guardarCarrito, leerCarrito
 } from "../utils/carrito";
@@ -26,10 +26,10 @@ function cargar(uid) {
  */
 function CarritoProvider({ children }) {
   const { usuario } = useAuth();
+  const { exito, info } = useNotificaciones();
   const uid = usuario?.id ?? null;
 
   const [estado, setEstado] = useState(() => ({ uid, items: cargar(uid) }));
-  const [aviso, setAviso] = useState(null); // { texto, n }
 
   // Cambió la persona (entró, salió u otra cuenta): se carga su carrito.
   if (estado.uid !== uid) setEstado({ uid, items: cargar(uid) });
@@ -42,13 +42,6 @@ function CarritoProvider({ children }) {
     window.addEventListener("storage", alCambiar);
     return () => window.removeEventListener("storage", alCambiar);
   }, [uid]);
-
-  // El aviso "Agregado al carrito" se oculta solo.
-  useEffect(() => {
-    if (!aviso) return undefined;
-    const t = setTimeout(() => setAviso(null), 4000);
-    return () => clearTimeout(t);
-  }, [aviso]);
 
   const aplicar = useCallback(
     (cambiar) => {
@@ -80,9 +73,13 @@ function CarritoProvider({ children }) {
         }
         return [...items, { id, nombre, precio, imagen, cantidad: Math.min(MAX_POR_PRODUCTO, n) }];
       });
-      setAviso((previo) => ({ texto: `«${nombre}» se agregó al carrito`, n: (previo?.n ?? 0) + 1 }));
+      exito({
+        clave: "carrito", // varias altas seguidas actualizan el mismo aviso
+        texto: `«${nombre}» se agregó al carrito`,
+        accion: { texto: "Ver carrito", a: "/carrito" }
+      });
     },
-    [aplicar]
+    [aplicar, exito]
   );
 
   const cambiarCantidad = useCallback(
@@ -97,8 +94,37 @@ function CarritoProvider({ children }) {
     [aplicar]
   );
 
-  const quitar = useCallback((id) => aplicar((items) => items.filter((i) => i.id !== id)), [aplicar]);
-  const vaciar = useCallback(() => aplicar(() => []), [aplicar]);
+  const quitar = useCallback(
+    (id) => {
+      const item = estado.items.find((i) => i.id === id);
+      aplicar((items) => items.filter((i) => i.id !== id));
+      if (!item) return;
+      info({
+        clave: "carrito",
+        texto: `«${item.nombre}» se quitó del carrito`,
+        accion: {
+          texto: "Deshacer",
+          alHacerClic: () => aplicar((items) => (items.some((i) => i.id === item.id) ? items : [...items, item]))
+        }
+      });
+    },
+    [estado.items, aplicar, info]
+  );
+
+  // vaciar({ silencioso: true }) no avisa (lo usa el pago, que vacía el carrito al terminar).
+  const vaciar = useCallback(
+    (opciones) => {
+      const antes = estado.items;
+      aplicar(() => []);
+      if (opciones?.silencioso === true || antes.length === 0) return;
+      info({
+        clave: "carrito",
+        texto: "Vaciaste tu carrito",
+        accion: { texto: "Deshacer", alHacerClic: () => aplicar((items) => fusionar(items, antes)) }
+      });
+    },
+    [estado.items, aplicar, info]
+  );
 
   const valor = useMemo(() => {
     const { articulos, subtotal, envio, total } = calcularTotales(estado.items);
@@ -119,21 +145,6 @@ function CarritoProvider({ children }) {
   return (
     <CarritoContext.Provider value={valor}>
       {children}
-
-      {/* Aviso al agregar: lo leen los lectores de pantalla y lleva al carrito */}
-      <div className="sr" role="status" aria-live="polite">{aviso?.texto ?? ""}</div>
-      {aviso && (
-        <div className="toast" key={aviso.n}>
-          <span className="toast__icono" aria-hidden="true">✓</span>
-          <span className="toast__texto">{aviso.texto}</span>
-          <Link className="toast__enlace" to="/carrito" onClick={() => setAviso(null)}>
-            Ver carrito
-          </Link>
-          <button type="button" className="toast__cerrar" aria-label="Cerrar aviso" onClick={() => setAviso(null)}>
-            ×
-          </button>
-        </div>
-      )}
     </CarritoContext.Provider>
   );
 }

@@ -1,0 +1,83 @@
+/* ---------- Notificaciones y confirmaciones ----------
+   Usa los colores de la tienda: éxito = --ok, error = --error, información = --accent.
+   El de aviso (amarillo) se define aquí porque no existía en la paleta. */
+:root { --n-aviso: #fcd34d; }
+:root[data-theme="light"] { --n-aviso: #a16207; }
+
+/* Pila de notificaciones: abajo y al centro; no bloquea los clics de lo que queda detrás */
+.notifs {
+  position: fixed; left: 50%; bottom: 1.25rem; z-index: 1100; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: .6rem;
+  width: min(26rem, calc(100vw - 2rem)); pointer-events: none;
+}
+.notif {
+  --n-color: var(--accent);
+  position: relative; pointer-events: auto;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: .1rem .75rem;
+  padding: .75rem .4rem .75rem .9rem; color: var(--text); background: var(--surface);
+  border: 1px solid var(--line); border-left: 4px solid var(--n-color); border-radius: var(--r);
+  box-shadow: 0 10px 30px rgb(0 0 0 / .45);
+  animation: notif-entra .2s ease-out;
+}
+.notif--exito { --n-color: var(--ok); }
+.notif--aviso { --n-color: var(--n-aviso); }
+.notif--error { --n-color: var(--error); }
+
+.notif__icono {
+  display: grid; place-items: center; width: 1.5rem; height: 1.5rem; margin-top: .1rem;
+  font-size: .85rem; font-weight: 800; line-height: 1; color: var(--surface);
+  background: var(--n-color); border-radius: 50%;
+}
+.notif__cuerpo { display: grid; gap: .15rem; min-width: 0; padding-top: .15rem; }
+.notif__titulo { font-size: .95rem; line-height: 1.3; }
+.notif__texto { font-size: .92rem; line-height: 1.4; overflow-wrap: anywhere; }
+.notif__titulo + .notif__texto { color: var(--muted); }
+
+.notif__cerrar {
+  width: var(--tap); height: var(--tap); margin: -.5rem 0 -.5rem; padding: 0;
+  font: inherit; font-size: 1.4rem; line-height: 1; color: var(--muted);
+  cursor: pointer; background: transparent; border: 0; border-radius: 50%;
+}
+.notif__cerrar:hover { color: var(--text); background: var(--soft); }
+
+/* Botón o enlace de la notificación («Ver carrito», «Deshacer») bajo el texto */
+.notif__accion {
+  grid-column: 2; justify-self: start; display: inline-flex; align-items: center;
+  min-height: 2.25rem; margin-left: -.5rem; padding: 0 .5rem;
+  font: inherit; font-size: .92rem; font-weight: 700; color: var(--accent);
+  text-decoration: none; cursor: pointer; background: transparent; border: 0; border-radius: 6px;
+}
+.notif__accion:hover { background: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+
+@keyframes notif-entra { from { opacity: 0; transform: translateY(10px); } }
+
+/* Ventana de confirmación (sustituye a window.confirm) */
+.dlg-fondo {
+  position: fixed; inset: 0; z-index: 1200; display: grid; place-items: center;
+  padding: 1rem; overflow: auto; background: rgb(8 4 20 / .78);
+}
+.dlg {
+  --dlg-color: var(--accent);
+  display: grid; justify-items: start; gap: .6rem; width: 100%; max-width: 26rem; padding: 1.5rem;
+  color: var(--text); background: var(--surface); border: 1px solid var(--line);
+  border-top: 4px solid var(--dlg-color); border-radius: calc(var(--r) + 4px);
+  box-shadow: 0 12px 40px rgb(0 0 0 / .45);
+}
+.dlg--peligro { --dlg-color: var(--error); }
+.dlg__icono {
+  display: grid; place-items: center; width: 2rem; height: 2rem; font-weight: 800; line-height: 1;
+  color: var(--surface); background: var(--dlg-color); border-radius: 50%;
+}
+.dlg__titulo { margin: 0; font-size: 1.25rem; line-height: 1.3; }
+.dlg__texto { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.dlg__acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; width: 100%; margin-top: .5rem; }
+
+/* Botón de acción destructiva */
+.btn--peligro { color: var(--surface); background: var(--error); border-color: var(--error); font-weight: 700; }
+.btn--peligro:hover { background: var(--error); filter: brightness(1.08); }
+
+@media (max-width: 520px) {
+  .notifs { bottom: .75rem; }
+  .dlg__acciones .btn { flex: 1 1 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .notif { animation: none; } }

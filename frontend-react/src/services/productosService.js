@@ -1,7 +1,23 @@
 import productosRespaldo from "../data/productos.json";
 import fichasRespaldo from "../data/fichas.json";
+import { avisar } from "../utils/notificaciones";
 
 const API_URL = "http://localhost:3000/api";
+
+// Cuando el backend no responde se usan los datos guardados en el proyecto.
+// Se avisa una sola vez (por visita) para que la persona sepa que pueden no estar al día.
+let respaldoAvisado = false;
+function avisarRespaldo() {
+  if (respaldoAvisado) return;
+  respaldoAvisado = true;
+  avisar({
+    tipo: "aviso",
+    clave: "respaldo",
+    titulo: "Sin conexión con el servidor",
+    texto: "Estás viendo datos guardados: algunos productos o precios podrían no estar al día.",
+    duracion: 9000
+  });
+}
 
 // Deja el producto con los campos que usa la interfaz.
 function normalizar(fila) {
@@ -49,6 +65,7 @@ export async function obtenerDestacados(limite = 4) {
       "API no disponible, destacados desde data/productos.json:",
       error.message
     );
+    avisarRespaldo();
     return productosRespaldo
       .map(normalizar)
       .sort(porPopularidad)
@@ -101,6 +118,7 @@ async function cargarProductos() {
       "API no disponible, se usa data/productos.json:",
       error.message
     );
+    avisarRespaldo();
     return productosRespaldo.map(normalizar);
   }
 }
@@ -174,6 +192,7 @@ function fichaDeRespaldo(id) {
 
 function usarRespaldoFicha(id, motivo) {
   console.warn(`API no disponible, ficha desde data/fichas.json: ${motivo}`);
+  avisarRespaldo();
   return fichaDeRespaldo(id);
 }
 

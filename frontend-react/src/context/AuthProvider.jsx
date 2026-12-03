@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AuthContext } from "./AuthContext";
+import { useNotificaciones } from "./NotificacionesContext";
 import Login from "../components/Login";
 import { puede as permitido } from "../utils/permisos";
 import {
@@ -15,6 +16,7 @@ import {
 function AuthProvider({ children }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const { exito, info } = useNotificaciones();
 
   const [sesion, setSesion] = useState(leerSesion); // { token, usuario } | null
   const [invitado, setInvitado] = useState(leerInvitado);
@@ -43,10 +45,17 @@ function AuthProvider({ children }) {
       setInvitado(false);
       setAcceso(null);
 
-      if (acceso?.alExito) acceso.alExito(usuario); // sigue con lo que quería hacer
-      else if (nuevo) navigate("/perfil");          // cuenta nueva: a completar el perfil
+      if (acceso?.alExito) {
+        acceso.alExito(usuario); // sigue con lo que quería hacer (esa acción da su propio aviso)
+      } else if (nuevo) {
+        exito({ clave: "sesion", texto: "Cuenta creada. Completa tu perfil para terminar." });
+        navigate("/perfil"); // cuenta nueva: a completar el perfil
+      } else {
+        const nombre = (usuario?.nombre ?? "").trim().split(/\s+/)[0];
+        exito({ clave: "sesion", texto: nombre ? `Sesión iniciada. ¡Hola, ${nombre}!` : "Sesión iniciada." });
+      }
     },
-    [acceso, navigate]
+    [acceso, navigate, exito]
   );
 
   const entrarComoInvitado = useCallback(() => {
@@ -59,7 +68,8 @@ function AuthProvider({ children }) {
     limpiarSesion();
     setSesion(null);
     if (pathname.startsWith("/perfil") || pathname.startsWith("/admin")) navigate("/");
-  }, [pathname, navigate]);
+    info({ clave: "sesion", texto: "Cerraste sesión." });
+  }, [pathname, navigate, info]);
 
   // Después de guardar el perfil: la sesión y el almacenamiento reflejan los datos nuevos.
   const actualizarUsuario = useCallback((usuario) => {

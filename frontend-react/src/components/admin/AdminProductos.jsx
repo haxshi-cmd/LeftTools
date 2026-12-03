@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import FormularioProducto from "./FormularioProducto";
 import Aviso from "./Aviso";
+import { useNotificaciones } from "../../context/NotificacionesContext";
 import { dinero, useAdminApi } from "./useAdminApi";
 import {
   actualizarDisponibilidad, eliminarProducto, listarCategorias, listarProductos, listarTiendas
@@ -110,6 +111,7 @@ function FilaProducto({ producto, ocupado, onEditar, onEliminar, onGuardarDispon
 /** Pestaña «Productos»: lista, registro, edición, eliminación y precio/disponibilidad. */
 function AdminProductos() {
   const ejecutar = useAdminApi();
+  const { confirmar } = useNotificaciones();
 
   const [productos, setProductos] = useState([]);
   const [categorias, setCategorias] = useState([]);
@@ -184,7 +186,13 @@ function AdminProductos() {
   };
 
   const eliminar = async (producto) => {
-    if (!window.confirm(`¿Eliminar «${producto.nombre}»? Se quitará del catálogo y esta acción no se puede deshacer.`)) return;
+    const acepta = await confirmar({
+      titulo: "¿Eliminar el producto?",
+      texto: `«${producto.nombre}» se quitará del catálogo. Esta acción no se puede deshacer.`,
+      confirmar: "Eliminar",
+      peligro: true
+    });
+    if (!acepta) return;
     setOcupado(true);
     setMensaje(null);
     try {

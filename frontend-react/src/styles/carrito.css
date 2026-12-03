@@ -18,23 +18,6 @@
 .btn-carrito--ficha { padding-inline: 1.5rem; }
 .btn-carrito__lleva { font-weight: 500; font-size: .8em; }
 @media (prefers-reduced-motion: reduce) { .btn-carrito { transition: none; } .btn-carrito:active { transform: none; } }
-
-/* ---------- Aviso "agregado al carrito" ---------- */
-.toast {
-  position: fixed; left: 50%; bottom: 1.25rem; z-index: 70; transform: translateX(-50%);
-  display: flex; align-items: center; gap: .75rem; width: max-content; max-width: calc(100vw - 2rem);
-  padding: .6rem .75rem .6rem 1rem; color: var(--text); background: var(--surface);
-  border: 1px solid var(--accent); border-radius: var(--r); box-shadow: 0 10px 30px rgb(0 0 0 / .45);
-  animation: toast-in .2s ease-out;
-}
-.toast__icono { display: grid; place-items: center; flex: none; width: 1.5rem; height: 1.5rem; font-weight: 800; color: #052e16; background: #86efac; border-radius: 50%; }
-.toast__texto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .92rem; }
-.toast__enlace { flex: none; font-weight: 700; color: var(--accent); }
-.toast__cerrar { flex: none; width: var(--tap); height: var(--tap); margin: -.4rem -.2rem -.4rem 0; font-size: 1.4rem; color: var(--muted); cursor: pointer; background: transparent; border: 0; }
-.toast__cerrar:hover { color: var(--text); }
-@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 10px); } }
-@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
-
 /* ---------- Enlaces con forma de botón de texto ---------- */
 .enlace-btn {
   display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 .25rem; font: inherit; font-size: .9rem;
