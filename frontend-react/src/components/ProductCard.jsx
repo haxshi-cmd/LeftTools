@@ -1,17 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import FavoritoBoton from "./FavoritoBoton";
-
-const dinero = new Intl.NumberFormat("es-MX", {
-  style: "currency",
-  currency: "MXN"
-});
+import AgregarCarritoBoton from "./AgregarCarritoBoton";
+import { ENVIO_GRATIS_DESDE } from "../utils/carrito";
+import { dinero, partirPrecio } from "../utils/dinero";
 
 /**
- * Tarjeta de producto: foto, nombre y precio. Toda la tarjeta abre la
- * ficha del producto (#/producto/:id).
+ * Tarjeta de producto: foto, nombre, precio y botón de carrito. El nombre abre
+ * la ficha del producto (#/producto/:id).
  * Acepta { nombre, precio, imagen } (catálogo) o { name, price, icon }
- * (datos de ejemplo de la página de inicio).
+ * (datos de ejemplo).
  */
 function ProductCard({ product }) {
   const [imagenFalla, setImagenFalla] = useState(false);
@@ -20,6 +18,7 @@ function ProductCard({ product }) {
   const nombre = product.nombre || product.name;
   const precio = Number(product.precio ?? product.price) || 0;
   const imagen = product.imagen || product.imagen_url;
+  const { pesos, centavos } = partirPrecio(precio);
 
   return (
     <li className="card">
@@ -49,7 +48,18 @@ function ProductCard({ product }) {
             nombre
           )}
         </h3>
-        <strong className="card__price">{dinero.format(precio)}</strong>
+
+        <strong className="card__price" aria-label={dinero(precio)}>
+          <span aria-hidden="true">
+            <span className="precio__signo">$</span>
+            <span className="precio__pesos">{pesos}</span>
+            <span className="precio__centavos">{centavos}</span>
+          </span>
+        </strong>
+
+        {precio >= ENVIO_GRATIS_DESDE && <span className="card__envio">Envío gratis</span>}
+
+        <AgregarCarritoBoton producto={{ ...product, id, nombre, precio, imagen }} />
       </div>
     </li>
   );

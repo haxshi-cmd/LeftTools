@@ -1,31 +1,21 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import Header from "./components/Header";
+import Hero from "./components/Hero";
+import CategoriasInicio from "./components/CategoriasInicio";
 import FeaturedProducts from "./components/FeaturedProducts";
 import ProductCatalog from "./components/ProductCatalog";
+import Footer from "./components/Footer";
 import RutaProtegida from "./components/RutaProtegida";
 import Resultados from "./pages/Resultados";
 import Producto from "./pages/Producto";
 import Perfil from "./pages/Perfil";
 import Favoritos from "./pages/Favoritos";
-import { useAuth } from "./context/AuthContext";
+import Carrito from "./pages/Carrito";
+import Pago from "./pages/Pago";
 import { obtenerDestacados } from "./services/productosService";
 
-/* --- PRODUCTOS DE EJEMPLO (ya no se usan) ---
-   Eran datos escritos a mano para la sección de destacados. Ahora los
-   destacados vienen de obtenerDestacados() (base de datos o, si el
-   backend no está encendido, data/productos.json), ordenados por popularidad.
-
-const products = [
-  { id: 1, name: "Tijeras escolares para zurdos", category: "Útiles escolares", price: 89, rating: 4.7, isNew: true, icon: "✂️" },
-  { id: 2, name: "Cuaderno con espiral", category: "Papelería", price: 65, rating: 4.5, isNew: false, icon: "📓" },
-  { id: 3, name: "Ratón ergonómico para zurdos", category: "Tecnología", price: 699, rating: 4.8, isNew: true, icon: "🖱️" },
-];
-*/
-
 function App() {
-  const { puede, abrirAcceso } = useAuth();
-
   // Productos destacados (los de mayor popularidad)
   const [destacados, setDestacados] = useState([]);
   const [cargandoDestacados, setCargandoDestacados] = useState(true);
@@ -46,57 +36,57 @@ function App() {
     };
   }, []);
 
-  const hacerCompra = (producto) => {
-    // Aquí va tu lógica real: agregar al carrito, ir al pago, etc.
-    alert(`Agregaste "${producto.nombre ?? producto.name}" al carrito`);
-  };
-
-  // Se llama desde el botón "Comprar / Agregar al carrito" de cada producto.
-  // Comprar requiere cuenta (ver utils/permisos.js): invitados y visitantes
-  // sin sesión ven la ventana de acceso y, al entrar, la compra continúa.
-  const comprar = (producto) => {
-    if (!puede("comprar")) {
-      abrirAcceso({
-        motivo: "Inicia sesión o crea una cuenta para comprar.",
-        alExito: () => hacerCompra(producto)
-      });
-      return;
-    }
-    hacerCompra(producto);
-  };
-
   return (
     <>
       <Header />
 
       <Routes>
-        {/* Inicio: catálogo principal (sin cambios) */}
+        {/* Inicio: banner, categorías, destacados y catálogo */}
         <Route
           path="/"
           element={
-            <main className="container">
-              <h1>Catálogo LeftTools</h1>
+            <main className="home">
+              <h1 className="sr">LeftTools: tienda para personas zurdas</h1>
+              <Hero />
 
-              <FeaturedProducts
-                products={destacados}
-                loading={cargandoDestacados}
-                error={errorDestacados}
-                onBuy={comprar}
-              />
+              <div className="container home__contenido">
+                <CategoriasInicio />
 
-              <section id="catalogo">
-                <h2>Nuestros productos</h2>
-                <ProductCatalog onBuy={comprar} />
-              </section>
+                <div id="destacados">
+                  <FeaturedProducts
+                    products={destacados}
+                    loading={cargandoDestacados}
+                    error={errorDestacados}
+                  />
+                </div>
+
+                <section id="catalogo" className="home__catalogo">
+                  <h2>Nuestros productos</h2>
+                  <ProductCatalog />
+                </section>
+              </div>
             </main>
           }
         />
 
-        {/* Resultados de la búsqueda: #/buscar?q=texto */}
+        {/* Resultados de la búsqueda (#/buscar?q=texto) o de una categoría (#/buscar?categoria=Cocina) */}
         <Route path="/buscar" element={<Resultados />} />
 
         {/* Ficha de un producto: #/producto/34 (F06) */}
         <Route path="/producto/:id" element={<Producto />} />
+
+        {/* Carrito: #/carrito. Lo puede usar cualquiera; pagar requiere cuenta. */}
+        <Route path="/carrito" element={<Carrito />} />
+
+        {/* Pago: #/pago. Solo con cuenta (permiso "comprar"). */}
+        <Route
+          path="/pago"
+          element={
+            <RutaProtegida permiso="comprar" motivo="Inicia sesión o crea una cuenta para pagar.">
+              <Pago />
+            </RutaProtegida>
+          }
+        />
 
         {/* Mi perfil: #/perfil (F03). Solo con cuenta; invitados ven un aviso. */}
         <Route
@@ -122,6 +112,7 @@ function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
+      <Footer />
     </>
   );
 }

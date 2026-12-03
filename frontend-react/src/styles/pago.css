@@ -1,0 +1,64 @@
+/* ====================================================================
+   Pago: dirección de envío, método de pago con tarjeta y confirmación.
+   Los campos usan .campo de formularios.css.
+   ==================================================================== */
+.pago { display: grid; gap: 1.5rem; align-items: start; margin-top: 1rem; grid-template-columns: minmax(0, 1fr) 340px; }
+.pago__pasos { display: grid; gap: 1rem; }
+@media (max-width: 859px) { .pago { grid-template-columns: minmax(0, 1fr); } }
+
+.paso { padding: 1.1rem 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.paso h2 { display: flex; align-items: center; gap: .6rem; margin: 0 0 1rem; font-size: 1.15rem; }
+.paso__n {
+  display: grid; place-items: center; flex: none; width: 1.7rem; height: 1.7rem; font-size: .9rem; font-weight: 800;
+  color: var(--on-accent); background: var(--accent); border-radius: 50%;
+}
+.paso__rejilla { display: grid; gap: .9rem 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.paso__ancho { grid-column: 1 / -1; }
+.paso select {
+  width: 100%; min-height: var(--tap); padding: 0 .85rem; font: inherit; color: var(--text);
+  background: var(--bg); border: 1px solid var(--line); border-radius: var(--r);
+}
+@media (max-width: 520px) { .paso__rejilla { grid-template-columns: minmax(0, 1fr); } .paso { padding: .9rem; } }
+
+/* Aviso de demostración */
+.aviso-demo {
+  margin: 0 0 1rem; padding: .55rem .8rem; font-size: .88rem; color: #fde68a;
+  background: rgb(250 204 21 / .12); border: 1px solid #7a5d12; border-radius: var(--r);
+}
+:root[data-theme="light"] .aviso-demo { color: #854d0e; background: #fff7d6; border-color: #e6c864; }
+
+/* Método de pago */
+.metodos { margin: 0 0 1rem; padding: 0; border: 0; }
+.metodo {
+  display: flex; align-items: center; gap: .8rem; padding: .8rem 1rem; cursor: default;
+  background: var(--bg); border: 2px solid var(--accent); border-radius: var(--r);
+}
+.metodo input { flex: none; width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
+.metodo__texto { display: grid; flex: 1; min-width: 0; }
+.metodo__texto small { color: var(--muted); }
+.metodo__marcas { display: flex; gap: .3rem; }
+.metodo__marcas span { padding: .15rem .45rem; font-size: .7rem; font-weight: 800; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; }
+.metodo__marcas .on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+
+.tarjeta { display: grid; gap: .9rem; }
+.tipo { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; padding: 0; border: 0; }
+.tipo legend { float: left; margin-right: .5rem; padding: 0; font-size: .9rem; font-weight: 600; line-height: var(--tap); }
+.tipo .chip { position: relative; }
+.tipo .chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.tipo .chip--on { color: var(--on-accent); background: var(--accent); border-color: var(--accent); font-weight: 700; }
+.tipo .chip--on::before { content: "✓"; margin-right: .4rem; }
+.tipo .chip:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.tarjeta__marca { display: inline-flex; align-items: center; flex: none; padding: 0 .75rem; font-size: .85rem; font-weight: 700; color: var(--accent); white-space: nowrap; }
+
+/* Confirmación */
+.confirmacion { display: grid; justify-items: center; gap: .6rem; max-width: 640px; margin: 1rem auto; padding: 2rem 1.25rem; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.confirmacion h1 { font-size: 1.7rem; }
+.confirmacion h1:focus { outline: none; }
+.confirmacion__icono { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin: 0; font-size: 2rem; font-weight: 800; color: #052e16; background: #86efac; border-radius: 50%; }
+.confirmacion__pedido { margin: 0; }
+.confirmacion__datos { display: grid; gap: 1rem; width: 100%; text-align: left; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.confirmacion__datos h2 { margin: 0 0 .25rem; font-size: 1rem; }
+.confirmacion__datos p { margin: 0; color: var(--muted); font-size: .92rem; }
+.confirmacion .lineas, .confirmacion .montos { width: 100%; text-align: left; }
+.confirmacion .btn { margin-top: .75rem; }
+@media (max-width: 520px) { .confirmacion__datos { grid-template-columns: minmax(0, 1fr); } }

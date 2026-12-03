@@ -10,7 +10,8 @@ const EXPLORAR = [
   "buscar",       // buscador y resultados
   "ver_ficha",    // ficha de producto, fotos y tiendas
   "ver_tiendas",
-  "compartir"
+  "compartir",
+  "carrito"       // agregar productos al carrito (pagar sí requiere cuenta: "comprar")
 ];
 
 export const PERMISOS = {
