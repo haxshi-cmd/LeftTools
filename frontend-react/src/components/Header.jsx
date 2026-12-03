@@ -1,6 +1,6 @@
+
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { useState } from "react";
 import SearchBar from "./SearchBar";
 import { useAuth } from "../context/AuthContext";
 import { useFavoritos } from "../context/FavoritosContext";
@@ -8,19 +8,17 @@ import { useCarrito } from "../context/CarritoContext";
 import { obtenerProductos } from "../services/productosService";
 import { agruparPorCategoria, enlaceCategoria } from "../utils/categorias";
 import "../styles/global.css";
+import "../styles/tienda.css";
 
 const TEMA_KEY = "lefttools-theme";
 
-import "../styles/tienda.css";
-
-/**
- * Encabezado estilo tienda: fila principal (logo, buscador, cuenta, favoritos,
- * carrito) y, debajo, una franja con las categorías del catálogo.
- */
 function Header() {
   const { pathname, search } = useLocation();
   const { usuario, esUsuario, esInvitado, abrirAcceso, cerrarSesion } = useAuth();
   const { total: totalFavoritos } = useFavoritos();
+  const { articulos } = useCarrito();
+  const [categorias, setCategorias] = useState([]);
+
   const [tema, setTema] = useState(() => {
     const temaGuardado = localStorage.getItem(TEMA_KEY);
     const temaInicial = temaGuardado === "light" ? "light" : "dark";
@@ -31,7 +29,9 @@ function Header() {
   const alternarTema = (event) => {
     const nuevoTema = tema === "dark" ? "light" : "dark";
     const raiz = document.documentElement;
-    const movimientoReducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const movimientoReducido = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
 
     localStorage.setItem(TEMA_KEY, nuevoTema);
 
@@ -47,6 +47,7 @@ function Header() {
 
     const x = event.detail === 0 ? window.innerWidth / 2 : event.clientX;
     const y = event.detail === 0 ? window.innerHeight / 2 : event.clientY;
+
     const radio = Math.hypot(
       Math.max(x, window.innerWidth - x),
       Math.max(y, window.innerHeight - y)
@@ -55,16 +56,22 @@ function Header() {
     raiz.style.setProperty("--theme-wave-x", `${x}px`);
     raiz.style.setProperty("--theme-wave-y", `${y}px`);
     raiz.style.setProperty("--theme-wave-radius", `${radio}px`);
+
     document.startViewTransition(aplicarTema);
   };
-  const { articulos } = useCarrito();
-  const [categorias, setCategorias] = useState([]);
 
   useEffect(() => {
     let activo = true;
+
     obtenerProductos()
-      .then((datos) => activo && setCategorias(agruparPorCategoria(datos).map((c) => c.nombre)))
-      .catch(() => {}); // sin datos la franja simplemente queda sin categorías
+      .then((datos) =>
+        activo &&
+        setCategorias(
+          agruparPorCategoria(datos).map((c) => c.nombre)
+        )
+      )
+      .catch(() => {});
+
     return () => {
       activo = false;
     };
@@ -72,18 +79,6 @@ function Header() {
 
   const primerNombre = esUsuario ? usuario.nombre.split(" ")[0] : "";
 
-      <div className="controls">
-        <button className="btn">Interfaz: zurda</button>
-        <button
-          className="btn"
-          type="button"
-          onClick={alternarTema}
-          aria-label={`Activar modo ${tema === "dark" ? "claro" : "oscuro"}`}
-          aria-pressed={tema === "dark"}
-          title={`Activar modo ${tema === "dark" ? "claro" : "oscuro"}`}
-        >
-          {tema === "dark" ? "🌙" : "☀️"}
-        </button>
   return (
     <header className="site-header">
       <div className="topbar">
@@ -91,23 +86,38 @@ function Header() {
           left<span>tools</span>
         </Link>
 
-        {/* key: al cambiar de página la barra se reinicia con el texto de esa página */}
         <SearchBar key={pathname + search} />
 
         <div className="hdr-acciones">
           {esUsuario ? (
             <div className="hdr-cuenta">
-              <Link className="hdr-link" to="/perfil" title={usuario.correo} aria-label="Mi perfil">
+              <Link
+                className="hdr-link"
+                to="/perfil"
+                title={usuario.correo}
+                aria-label="Mi perfil"
+              >
                 <small>Hola, {primerNombre}</small>
                 <strong>Mi perfil</strong>
               </Link>
-              <button type="button" className="hdr-salir" onClick={cerrarSesion}>
+
+              <button
+                type="button"
+                className="hdr-salir"
+                onClick={cerrarSesion}
+              >
                 Salir
               </button>
             </div>
           ) : (
-            <button type="button" className="hdr-link" onClick={() => abrirAcceso()}>
-              <small>{esInvitado ? "Hola, invitado" : "Hola, inicia sesión"}</small>
+            <button
+              type="button"
+              className="hdr-link"
+              onClick={() => abrirAcceso()}
+            >
+              <small>
+                {esInvitado ? "Hola, invitado" : "Hola, inicia sesión"}
+              </small>
               <strong>Cuenta</strong>
             </button>
           )}
@@ -118,34 +128,62 @@ function Header() {
               Favoritos
               {totalFavoritos > 0 && (
                 <>
-                  <span className="nav-badge" aria-hidden="true">{totalFavoritos}</span>
-                  <span className="sr"> ({totalFavoritos} guardados)</span>
+                  <span className="nav-badge" aria-hidden="true">
+                    {totalFavoritos}
+                  </span>
+                  <span className="sr">
+                    ({totalFavoritos} guardados)
+                  </span>
                 </>
               )}
             </strong>
           </NavLink>
 
           <NavLink className="hdr-carrito" to="/carrito">
-            <span className="hdr-carrito__icono" aria-hidden="true">🛒</span>
-            <span className="hdr-carrito__n" aria-hidden="true">{articulos}</span>
+            <span className="hdr-carrito__icono" aria-hidden="true">
+              🛒
+            </span>
+            <span className="hdr-carrito__n" aria-hidden="true">
+              {articulos}
+            </span>
             <strong>Carrito</strong>
-            <span className="sr"> ({articulos} {articulos === 1 ? "artículo" : "artículos"})</span>
+            <span className="sr">
+              ({articulos} {articulos === 1 ? "artículo" : "artículos"})
+            </span>
           </NavLink>
         </div>
       </div>
 
       <nav className="subnav" aria-label="Categorías">
-        <Link className="subnav__todo" to="/">☰ Todo</Link>
+        <Link className="subnav__todo" to="/">
+          ☰ Todo
+        </Link>
+
         <ul className="subnav__lista">
           {categorias.map((nombre) => (
             <li key={nombre}>
-              <Link to={enlaceCategoria(nombre)}>{nombre}</Link>
+              <Link to={enlaceCategoria(nombre)}>
+                {nombre}
+              </Link>
             </li>
           ))}
         </ul>
+
         <div className="subnav__ajustes">
-          <button type="button" className="subnav__btn">Interfaz: zurda</button>
-          <button type="button" className="subnav__btn" aria-label="Cambiar tema">🌙</button>
+          <button type="button" className="subnav__btn">
+            Interfaz: zurda
+          </button>
+
+          <button
+            type="button"
+            className="subnav__btn"
+            onClick={alternarTema}
+            aria-label={`Activar modo ${tema === "dark" ? "claro" : "oscuro"}`}
+            aria-pressed={tema === "dark"}
+            title={`Activar modo ${tema === "dark" ? "claro" : "oscuro"}`}
+          >
+            {tema === "dark" ? "🌙" : "☀️"}
+          </button>
         </div>
       </nav>
     </header>
