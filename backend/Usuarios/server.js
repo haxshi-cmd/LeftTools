@@ -53,7 +53,7 @@ const db = new Pool({
 
 // Columnas que se leen del usuario (se pide la contraseña solo donde hace falta).
 const CAMPOS =
-  "id_usuario, nombre, telefono, correo, proveedor, rfcempresarial, zona, mano_dominante, nivel_escolar";
+  "id_usuario, nombre, telefono, correo, proveedor, rfcempresarial, zona, mano_dominante, nivel_escolar, rol";
 
 // Devuelve solo los datos seguros del usuario (nunca la contraseña)
 const datosPublicos = (u) => ({
@@ -65,7 +65,8 @@ const datosPublicos = (u) => ({
   rfcempresarial: u.rfcempresarial ?? null,
   zona: u.zona ?? null,
   mano_dominante: u.mano_dominante ?? null,
-  nivel_escolar: u.nivel_escolar ?? null
+  nivel_escolar: u.nivel_escolar ?? null,
+  rol: u.rol ?? null
 });
 
 const firmarToken = (id) => jwt.sign({ id }, JWT_SECRET, { expiresIn: JWT_EXPIRA });
