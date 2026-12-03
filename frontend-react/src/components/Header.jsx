@@ -18,7 +18,6 @@ function Header() {
   const { total: totalFavoritos } = useFavoritos();
   const { articulos } = useCarrito();
   const [categorias, setCategorias] = useState([]);
-
   const [tema, setTema] = useState(() => {
     const temaGuardado = localStorage.getItem(TEMA_KEY);
     const temaInicial = temaGuardado === "light" ? "light" : "dark";
@@ -95,6 +94,17 @@ function Header() {
         <SearchBar key={pathname + search} />
 
         <div className="hdr-acciones">
+          <button
+            type="button"
+            className="hdr-link hdr-tema"
+            onClick={alternarTema}
+            aria-label={`Cambiar a modo ${tema === "dark" ? "claro" : "oscuro"}`}
+            title={`Cambiar a modo ${tema === "dark" ? "claro" : "oscuro"}`}
+          >
+            <span aria-hidden="true">{tema === "dark" ? "☀️" : "🌙"}</span>
+            <strong>Tema</strong>
+          </button>
+
           {esUsuario ? (
             <div className="hdr-cuenta">
               <Link
@@ -185,17 +195,6 @@ function Header() {
         <div className="subnav__ajustes">
           <button type="button" className="subnav__btn">
             Interfaz: zurda
-          </button>
-
-          <button
-            type="button"
-            className="subnav__btn"
-            onClick={alternarTema}
-            aria-label={`Activar modo ${tema === "dark" ? "claro" : "oscuro"}`}
-            aria-pressed={tema === "dark"}
-            title={`Activar modo ${tema === "dark" ? "claro" : "oscuro"}`}
-          >
-            {tema === "dark" ? "🌙" : "☀️"}
           </button>
         </div>
       </nav>

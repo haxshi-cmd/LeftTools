@@ -20,6 +20,8 @@
 .hdr-link strong { font-size: .92rem; white-space: nowrap; }
 .hdr-link:hover, .hdr-carrito:hover { background: var(--soft); border-color: var(--line); }
 .hdr-link[aria-current="page"], .hdr-carrito[aria-current="page"] { box-shadow: inset 0 -3px var(--accent); }
+.hdr-tema { align-items: center; gap: .2rem; }
+.hdr-tema > span { font-size: 1.15rem; }
 .hdr-cuenta { display: flex; align-items: center; gap: .15rem; }
 .hdr-salir {
   min-height: var(--tap); padding: 0 .6rem; font: inherit; font-size: .82rem; cursor: pointer;
@@ -52,14 +54,46 @@
 .subnav__ajustes { display: flex; gap: .25rem; margin-left: auto; padding-left: .5rem; }
 
 @media (max-width: 859px) {
-  .site-header .topbar { flex-wrap: wrap; }
-  .site-header .search { order: 3; flex-basis: 100%; }
+  .site-header .topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .45rem .65rem;
+  }
+  .site-header .search {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+    max-width: none;
+  }
   .hdr-link small { display: none; }
   .subnav__ajustes { display: none; }
 }
 @media (max-width: 520px) {
+  .site-header .topbar { padding: .45rem .65rem; }
+  .site-header .brand { font-size: 1.25rem; }
+  .hdr-acciones { gap: 0; }
+  .hdr-link, .hdr-carrito { min-width: 44px; padding-inline: .35rem; }
+  .hdr-cuenta { gap: 0; }
+  .hdr-salir { display: none; }
+  .hdr-tema { width: 44px; padding: 0; }
+  .hdr-tema strong { display: none; }
   .hdr-carrito strong { display: none; }
-  .hdr-link strong { font-size: .85rem; }
+  .hdr-carrito { justify-content: center; width: 44px; padding: 0; }
+  .hdr-carrito__icono { font-size: 1.45rem; }
+  .hdr-carrito__n { left: 1.35rem; }
+  .hdr-link strong { font-size: .78rem; }
+  .subnav { padding-inline: .5rem; }
+  .subnav__todo { padding-inline: .55rem; }
+  .search__item { grid-template-columns: 40px minmax(0, 1fr) auto; gap: .5rem; }
+  .search__thumb { width: 40px; height: 40px; }
+  .search__price { font-size: .82rem; }
+}
+@media (max-width: 380px) {
+  .site-header .brand { font-size: 1.1rem; }
+  .hdr-acciones { gap: 0; }
+  .hdr-cuenta .hdr-link { max-width: 58px; padding-inline: .2rem; }
+  .hdr-cuenta .hdr-link strong { overflow: hidden; text-overflow: ellipsis; }
+  .hdr-acciones > .hdr-link { max-width: 58px; padding-inline: .2rem; }
 }
 
 /* ---------- Banner (carrusel) ---------- */
