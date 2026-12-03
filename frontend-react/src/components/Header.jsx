@@ -25,7 +25,6 @@ function Header() {
             </>
           )}
         </NavLink>
-        <a href="/guia">Guía para zurdos</a>
         <a href="/ofertas">Ofertas</a>
       </nav>
 
