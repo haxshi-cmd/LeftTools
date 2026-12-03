@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Header from "./components/Header";
 import Hero from "./components/Hero";
 import CategoriasInicio from "./components/CategoriasInicio";
@@ -7,12 +7,14 @@ import FeaturedProducts from "./components/FeaturedProducts";
 import ProductCatalog from "./components/ProductCatalog";
 import Footer from "./components/Footer";
 import RutaProtegida from "./components/RutaProtegida";
+import RutaAdmin from "./components/RutaAdmin";
 import Resultados from "./pages/Resultados";
 import Producto from "./pages/Producto";
 import Perfil from "./pages/Perfil";
 import Favoritos from "./pages/Favoritos";
 import Carrito from "./pages/Carrito";
 import Pago from "./pages/Pago";
+import Admin from "./pages/Admin";
 import { obtenerDestacados } from "./services/productosService";
 
 function App() {
@@ -21,7 +23,12 @@ function App() {
   const [cargandoDestacados, setCargandoDestacados] = useState(true);
   const [errorDestacados, setErrorDestacados] = useState("");
 
+  // Se vuelven a pedir cada vez que se entra al inicio, para ver los cambios del panel de administración.
+  const { pathname } = useLocation();
+  const enInicio = pathname === "/";
+
   useEffect(() => {
+    if (!enInicio) return undefined;
     let activo = true;
 
     obtenerDestacados()
@@ -34,7 +41,7 @@ function App() {
     return () => {
       activo = false;
     };
-  }, []);
+  }, [enInicio]);
 
   return (
     <>
@@ -105,6 +112,16 @@ function App() {
             <RutaProtegida permiso="favoritos" motivo="Inicia sesión para ver tus favoritos.">
               <Favoritos />
             </RutaProtegida>
+          }
+        />
+
+        {/* Panel de administración: #/admin (F04). Solo para usuarios con rol "administrador". */}
+        <Route
+          path="/admin/*"
+          element={
+            <RutaAdmin>
+              <Admin />
+            </RutaAdmin>
           }
         />
 

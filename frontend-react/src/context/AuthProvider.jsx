@@ -21,6 +21,8 @@ function AuthProvider({ children }) {
   const [acceso, setAcceso] = useState(null); // null = cerrada | { motivo, modo, alExito }
 
   const estado = sesion ? "usuario" : invitado ? "invitado" : "anonimo";
+  // El rol viene de la base de datos (F04). El servidor lo vuelve a comprobar en cada petición del panel.
+  const esAdmin = sesion?.usuario?.rol === "administrador";
 
   const abrirAcceso = useCallback((opciones = {}) => {
     setAcceso({
@@ -56,7 +58,7 @@ function AuthProvider({ children }) {
   const cerrarSesion = useCallback(() => {
     limpiarSesion();
     setSesion(null);
-    if (pathname.startsWith("/perfil")) navigate("/");
+    if (pathname.startsWith("/perfil") || pathname.startsWith("/admin")) navigate("/");
   }, [pathname, navigate]);
 
   // Después de guardar el perfil: la sesión y el almacenamiento reflejan los datos nuevos.
@@ -79,7 +81,8 @@ function AuthProvider({ children }) {
       token: sesion?.token ?? null,
       esUsuario: estado === "usuario",
       esInvitado: estado === "invitado",
-      puede: (permiso) => permitido(estado, permiso),
+      esAdmin,
+      puede: (permiso) => (permiso === "administrar" ? esAdmin : permitido(estado, permiso)),
       abrirAcceso,
       cerrarAcceso,
       ingresar,
@@ -88,7 +91,7 @@ function AuthProvider({ children }) {
       actualizarUsuario,
       sesionExpirada
     }),
-    [estado, sesion, abrirAcceso, cerrarAcceso, ingresar, entrarComoInvitado, cerrarSesion, actualizarUsuario, sesionExpirada]
+    [estado, sesion, esAdmin, abrirAcceso, cerrarAcceso, ingresar, entrarComoInvitado, cerrarSesion, actualizarUsuario, sesionExpirada]
   );
 
   return (

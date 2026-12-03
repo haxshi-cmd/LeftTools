@@ -5,7 +5,7 @@ import SearchBar from "./SearchBar";
 import { useAuth } from "../context/AuthContext";
 import { useFavoritos } from "../context/FavoritosContext";
 import { useCarrito } from "../context/CarritoContext";
-import { obtenerProductos } from "../services/productosService";
+import { EVENTO_CATALOGO, obtenerProductos } from "../services/productosService";
 import { agruparPorCategoria, enlaceCategoria } from "../utils/categorias";
 import "../styles/global.css";
 import "../styles/tienda.css";
@@ -14,7 +14,7 @@ const TEMA_KEY = "lefttools-theme";
 
 function Header() {
   const { pathname, search } = useLocation();
-  const { usuario, esUsuario, esInvitado, abrirAcceso, cerrarSesion } = useAuth();
+  const { usuario, esUsuario, esAdmin, esInvitado, abrirAcceso, cerrarSesion } = useAuth();
   const { total: totalFavoritos } = useFavoritos();
   const { articulos } = useCarrito();
   const [categorias, setCategorias] = useState([]);
@@ -60,20 +60,26 @@ function Header() {
     document.startViewTransition(aplicarTema);
   };
 
+  // Las categorías salen del catálogo; se recargan cuando el panel de administración lo cambia.
   useEffect(() => {
     let activo = true;
 
-    obtenerProductos()
-      .then((datos) =>
-        activo &&
-        setCategorias(
-          agruparPorCategoria(datos).map((c) => c.nombre)
+    const cargar = () =>
+      obtenerProductos()
+        .then((datos) =>
+          activo &&
+          setCategorias(
+            agruparPorCategoria(datos).map((c) => c.nombre)
+          )
         )
-      )
-      .catch(() => {});
+        .catch(() => {});
+
+    cargar();
+    window.addEventListener(EVENTO_CATALOGO, cargar);
 
     return () => {
       activo = false;
+      window.removeEventListener(EVENTO_CATALOGO, cargar);
     };
   }, []);
 
@@ -100,6 +106,13 @@ function Header() {
                 <small>Hola, {primerNombre}</small>
                 <strong>Mi perfil</strong>
               </Link>
+
+              {esAdmin && (
+                <NavLink className="hdr-link" to="/admin">
+                  <small>Panel</small>
+                  <strong>Administración</strong>
+                </NavLink>
+              )}
 
               <button
                 type="button"
