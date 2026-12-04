@@ -60,3 +60,20 @@ export const obtenerPerfil = (token) => llamar("/perfil", { token });
 /** PUT /perfil -> { mensaje, usuario } (solo se actualizan los campos enviados) */
 export const guardarPerfil = (token, cambios) =>
   llamar("/perfil", { metodo: "PUT", cuerpo: cambios, token });
+
+/* ---------- Favoritos de la cuenta (F09) ---------- */
+
+/** GET /favoritos -> { ids } (ids de producto, del más antiguo al más reciente) */
+export const listarFavoritos = (token) => llamar("/favoritos", { token });
+
+/** PUT /favoritos/:id -> { id_producto, favorito: true } (si ya estaba, también responde bien) */
+export const agregarFavorito = (token, idProducto) =>
+  llamar(`/favoritos/${idProducto}`, { metodo: "PUT", token });
+
+/** DELETE /favoritos/:id -> { id_producto, favorito: false } */
+export const quitarFavorito = (token, idProducto) =>
+  llamar(`/favoritos/${idProducto}`, { metodo: "DELETE", token });
+
+/** POST /favoritos/sincronizar -> { ids } agrega varios y devuelve la lista completa de la cuenta */
+export const sincronizarFavoritos = (token, ids) =>
+  llamar("/favoritos/sincronizar", { metodo: "POST", cuerpo: { ids }, token });
