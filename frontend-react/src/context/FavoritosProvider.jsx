@@ -2,28 +2,96 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FavoritosContext } from "./FavoritosContext";
 import { useAuth } from "./AuthContext";
 import { useNotificaciones } from "./NotificacionesContext";
-import { claveFavoritos, guardarFavoritos, leerFavoritos } from "../utils/favoritos";
+import {
+  agregarFavorito, listarFavoritos, quitarFavorito, sincronizarFavoritos
+} from "../services/authService";
+import { leerSesion } from "../utils/sesion";
+import {
+  agregarId, cargarDeCuenta, claveFavoritos, crearCola, guardarFavoritos, leerFavoritos, quitarId
+} from "../utils/favoritos";
+
+// El token se lee de la sesión guardada en el momento de cada petición
+// (así también sirve justo después de iniciar sesión).
+const tokenActual = () => leerSesion()?.token ?? null;
+const api = {
+  listar: () => listarFavoritos(tokenActual()),
+  sincronizar: (ids) => sincronizarFavoritos(tokenActual(), ids)
+};
 
 /**
- * Lleva la lista de favoritos de la cuenta que tiene la sesión abierta.
- * Al entrar, salir o cambiar de cuenta se carga la lista de esa persona.
- * Debe ir dentro de <AuthProvider>.
+ * Favoritos de la cuenta con la sesión abierta.
+ *  - La lista vive en la base de datos (se guarda por backend/Usuarios) y así
+ *    sigue a la cuenta a cualquier navegador o dispositivo.
+ *  - Al entrar se carga desde el servidor; mientras llega se muestra la copia
+ *    que quedó en este navegador.
+ *  - Guardar o quitar se ve al instante; si el servidor no lo puede guardar,
+ *    el cambio se revierte y se avisa.
+ * Debe ir dentro de <AuthProvider> y <NotificacionesProvider>.
  */
 function FavoritosProvider({ children }) {
-  const { usuario, puede, abrirAcceso } = useAuth();
-  const { exito, info } = useNotificaciones();
+  const { usuario, puede, abrirAcceso, sesionExpirada } = useAuth();
+  const { exito, info, aviso, error } = useNotificaciones();
   const uid = usuario?.id ?? null;
 
   const [lista, setLista] = useState(() => ({ uid, ids: leerFavoritos(uid) }));
+  const [encolar] = useState(crearCola); // los cambios llegan al servidor en orden
 
-  // La lista más reciente, para que «Deshacer» no use una copia vieja.
+  // Cambió la persona (entró, salió u otra cuenta): se muestra su copia local.
+  if (lista.uid !== uid) setLista({ uid, ids: leerFavoritos(uid) });
+
+  // La lista más reciente, para leerla desde funciones sin usar una copia vieja.
   const listaRef = useRef(lista);
   useEffect(() => {
     listaRef.current = lista;
   }, [lista]);
 
-  // Cambió la persona (entró, salió u otra cuenta): se carga su lista.
-  if (lista.uid !== uid) setLista({ uid, ids: leerFavoritos(uid) });
+  // Cuántos cambios ha hecho la persona; sirve para no pisarlos con una carga que llegó tarde.
+  const cambios = useRef(0);
+
+  // Muestra la lista, la guarda en la copia local y la deja como "la más reciente".
+  const aplicar = useCallback((cuenta, ids) => {
+    guardarFavoritos(cuenta, ids);
+    if (listaRef.current.uid === cuenta) listaRef.current = { uid: cuenta, ids };
+    setLista((actual) => (actual.uid === cuenta ? { uid: cuenta, ids } : actual));
+  }, []);
+
+  // 401 = la sesión caducó; cualquier otra falla se avisa.
+  const alFallar = useCallback(
+    (err, texto) => {
+      if (err?.status === 401) sesionExpirada();
+      else error({ clave: "favoritos-error", texto });
+    },
+    [sesionExpirada, error]
+  );
+
+  // Al entrar (o al abrir la app con la sesión iniciada): trae los favoritos de la cuenta.
+  useEffect(() => {
+    if (uid == null) return undefined;
+    let vigente = true;
+    const cambiosAlPedir = cambios.current;
+
+    encolar(() => cargarDeCuenta(uid, api))
+      .then((ids) => {
+        // Si la persona tocó un corazón mientras tanto, esa lista ya es más nueva: no se pisa.
+        if (!vigente || cambios.current !== cambiosAlPedir) return;
+        aplicar(uid, ids);
+      })
+      .catch((err) => {
+        if (!vigente) return;
+        if (err?.status === 401) sesionExpirada();
+        else {
+          aviso({
+            clave: "favoritos-sync",
+            titulo: "No se sincronizaron tus favoritos",
+            texto: "Mostramos los que guardaste en este dispositivo. Revisa tu conexión."
+          });
+        }
+      });
+
+    return () => {
+      vigente = false;
+    };
+  }, [uid, encolar, aplicar, aviso, sesionExpirada]);
 
   // Si la lista cambia en otra pestaña, esta se actualiza.
   useEffect(() => {
@@ -35,59 +103,78 @@ function FavoritosProvider({ children }) {
     return () => window.removeEventListener("storage", alCambiar);
   }, [uid]);
 
+  // Agrega (agregar = true) o quita un producto: se ve al instante y se manda al servidor.
+  const cambiar = useCallback(
+    (id, nombre, agregar) => {
+      const actual = listaRef.current;
+      if (actual.uid == null || actual.ids.includes(id) === agregar) return; // ya está así
+      const cuenta = actual.uid;
+
+      cambios.current += 1;
+      aplicar(cuenta, agregar ? agregarId(actual.ids, id) : quitarId(actual.ids, id));
+
+      encolar(() => (agregar ? agregarFavorito : quitarFavorito)(tokenActual(), id)).catch((err) => {
+        // El servidor no lo guardó: se regresa la lista a como estaba.
+        const ahora = listaRef.current;
+        if (ahora.uid === cuenta) aplicar(cuenta, agregar ? quitarId(ahora.ids, id) : agregarId(ahora.ids, id));
+        alFallar(
+          err,
+          agregar
+            ? `No se pudo guardar «${nombre}» en tu cuenta. Inténtalo de nuevo.`
+            : `No se pudo quitar «${nombre}» de tu cuenta. Inténtalo de nuevo.`
+        );
+      });
+    },
+    [aplicar, encolar, alFallar]
+  );
+
   const alternar = useCallback(
     (producto) => {
       const id = Number(producto?.id ?? producto?.id_producto);
       if (!Number.isInteger(id)) return;
       const nombre = producto.nombre || producto.name || "Producto";
+      const avisoGuardado = {
+        clave: "favoritos",
+        texto: `«${nombre}» se guardó en favoritos`,
+        accion: { texto: "Ver favoritos", a: "/favoritos" }
+      };
 
       // Guardar favoritos requiere cuenta (ver utils/permisos.js): se pide
-      // iniciar sesión y, al entrar, el producto queda guardado.
+      // iniciar sesión y, al entrar, el producto queda guardado en la cuenta.
       if (!puede("favoritos")) {
         abrirAcceso({
           motivo: "Inicia sesión o crea una cuenta para guardar tus favoritos.",
-          alExito: (cuenta) => {
-            const actuales = leerFavoritos(cuenta.id);
-            if (!actuales.includes(id)) guardarFavoritos(cuenta.id, [...actuales, id]);
-            exito({
-              clave: "favoritos",
-              texto: `«${nombre}» se guardó en favoritos`,
-              accion: { texto: "Ver favoritos", a: "/favoritos" }
-            });
+          alExito: () => {
+            // Va en la misma cola: la carga de la cuenta que sigue ya lo incluye.
+            encolar(() => agregarFavorito(tokenActual(), id)).catch((err) =>
+              alFallar(err, `No se pudo guardar «${nombre}» en tu cuenta. Inténtalo de nuevo.`)
+            );
+            exito(avisoGuardado);
           }
         });
         return;
       }
 
-      const yaEs = lista.ids.includes(id);
-      const ids = yaEs ? lista.ids.filter((x) => x !== id) : [...lista.ids, id];
-      guardarFavoritos(uid, ids);
-      setLista({ uid, ids });
-
-      if (!yaEs) {
-        exito({
-          clave: "favoritos",
-          texto: `«${nombre}» se guardó en favoritos`,
-          accion: { texto: "Ver favoritos", a: "/favoritos" }
-        });
+      const cuenta = listaRef.current.uid;
+      if (!listaRef.current.ids.includes(id)) {
+        cambiar(id, nombre, true);
+        exito(avisoGuardado);
         return;
       }
+
+      cambiar(id, nombre, false);
       info({
         clave: "favoritos",
         texto: `«${nombre}» se quitó de favoritos`,
         accion: {
           texto: "Deshacer",
           alHacerClic: () => {
-            const actual = listaRef.current;
-            if (actual.uid !== uid || actual.ids.includes(id)) return;
-            const devuelta = [...actual.ids, id];
-            guardarFavoritos(uid, devuelta);
-            setLista({ uid, ids: devuelta });
+            if (listaRef.current.uid === cuenta) cambiar(id, nombre, true);
           }
         }
       });
     },
-    [lista, uid, puede, abrirAcceso, exito, info]
+    [puede, abrirAcceso, encolar, alFallar, cambiar, exito, info]
   );
 
   const valor = useMemo(() => {
@@ -100,11 +187,7 @@ function FavoritosProvider({ children }) {
     };
   }, [lista, alternar]);
 
-  return (
-    <FavoritosContext.Provider value={valor}>
-      {children}
-    </FavoritosContext.Provider>
-  );
+  return <FavoritosContext.Provider value={valor}>{children}</FavoritosContext.Provider>;
 }
 
 export default FavoritosProvider;

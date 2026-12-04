@@ -9,6 +9,7 @@ const { Pool } = require("pg");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const { crearLimitador } = require("./limitador");
+const { crearFavoritos } = require("./favoritos");
 const {
   normalizarCorreo, validarRegistro, validarPerfil, primerMensaje
 } = require("./validaciones");
@@ -253,6 +254,15 @@ app.put("/api/perfil", requiereSesion, async (req, res) => {
     errorServidor(res, err);
   }
 });
+
+/* ------------------------------------------------------------------ */
+/* F09 · FAVORITOS (rutas protegidas; la tabla: database/005_favoritos.sql) */
+/* ------------------------------------------------------------------ */
+const favoritos = crearFavoritos(db);
+app.get("/api/favoritos", requiereSesion, favoritos.listar);
+app.post("/api/favoritos/sincronizar", requiereSesion, favoritos.sincronizar);
+app.put("/api/favoritos/:id", requiereSesion, favoritos.agregar);
+app.delete("/api/favoritos/:id", requiereSesion, favoritos.quitar);
 
 /* ------------------------------------------------------------------ */
 // Rutas inexistentes y JSON mal formado: siempre responden en JSON.
