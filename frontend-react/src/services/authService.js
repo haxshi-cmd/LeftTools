@@ -77,3 +77,14 @@ export const quitarFavorito = (token, idProducto) =>
 /** POST /favoritos/sincronizar -> { ids } agrega varios y devuelve la lista completa de la cuenta */
 export const sincronizarFavoritos = (token, ids) =>
   llamar("/favoritos/sincronizar", { metodo: "POST", cuerpo: { ids }, token });
+
+/* ---------- Pedidos y correo de confirmación (F08) ---------- */
+
+/**
+ * POST /pedidos -> { pedido, correo: { para, programado } }
+ * Solo se manda QUÉ se compra ({ id, cantidad }), la dirección y de la tarjeta
+ * únicamente marca, tipo y últimos 4 dígitos. El servidor pone nombres y precios,
+ * registra el pedido y manda el correo de confirmación a la cuenta.
+ */
+export const crearPedido = (token, datos) =>
+  llamar("/pedidos", { metodo: "POST", cuerpo: datos, token });

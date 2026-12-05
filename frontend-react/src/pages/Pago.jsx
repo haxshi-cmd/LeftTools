@@ -4,6 +4,8 @@ import Campo from "../components/Campo";
 import { ResumenMontos } from "./Carrito";
 import { useAuth } from "../context/AuthContext";
 import { useCarrito } from "../context/CarritoContext";
+import { useNotificaciones } from "../context/NotificacionesContext";
+import { crearPedido } from "../services/authService";
 import { dinero } from "../utils/dinero";
 import {
   formatearNumero, formatearVencimiento, largoCvv, marcaTarjeta, soloDigitos,
@@ -47,17 +49,8 @@ function validar(v) {
   return e;
 }
 
-function numeroDePedido() {
-  const fecha = new Date().toISOString().slice(2, 10).replace(/-/g, "");
-  const azar = (globalThis.crypto?.randomUUID?.() ?? String(Math.random()).slice(2))
-    .replace(/-/g, "")
-    .slice(0, 6)
-    .toUpperCase();
-  return `LT-${fecha}-${azar}`;
-}
-
 /** Pantalla final: el pedido quedó pagado. */
-function Confirmacion({ pedido }) {
+function Confirmacion({ pedido, correoPara }) {
   const titulo = useRef(null);
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -72,6 +65,11 @@ function Confirmacion({ pedido }) {
         <p className="confirmacion__pedido">
           Número de pedido: <strong>{pedido.numero}</strong>
         </p>
+        {correoPara && (
+          <p className="confirmacion__correo">
+            Te enviamos la confirmación a <strong>{correoPara}</strong>.
+          </p>
+        )}
         <p className="aviso-demo" role="note">
           Pago de demostración: no se hizo ningún cargo a tu tarjeta.
         </p>
@@ -118,7 +116,8 @@ function Confirmacion({ pedido }) {
  * hay pasarela de pago ni cobro, y los datos de la tarjeta no se guardan.
  */
 function Pago() {
-  const { usuario } = useAuth();
+  const { usuario, token, sesionExpirada } = useAuth();
+  const { exito } = useNotificaciones();
   const { items, articulos, subtotal, envio, total, vaciar } = useCarrito();
 
   const [v, setV] = useState(() => ({
@@ -131,7 +130,8 @@ function Pago() {
   const [intento, setIntento] = useState(false);
   const [procesando, setProcesando] = useState(false);
   const [pedido, setPedido] = useState(null);
-  const temporizador = useRef(null);
+  const [correoPara, setCorreoPara] = useState("");
+  const [errorPago, setErrorPago] = useState("");
 
   useEffect(() => {
     const previo = document.title;
@@ -139,7 +139,6 @@ function Pago() {
     window.scrollTo(0, 0);
     return () => {
       document.title = previo;
-      clearTimeout(temporizador.current);
     };
   }, []);
 
@@ -161,27 +160,41 @@ function Pago() {
     }
 
     setProcesando(true);
-    // Aquí iría la llamada a la pasarela de pago (Stripe, Mercado Pago…).
-    temporizador.current = setTimeout(() => {
-      const num = soloDigitos(v.numero);
-      setPedido({
-        numero: numeroDePedido(),
-        items: items.map((i) => ({ ...i })),
-        montos: { articulos, subtotal, envio, total },
-        envio: {
-          nombre: v.nombre.trim(), telefono: soloDigitos(v.telefono), calle: v.calle.trim(),
-          colonia: v.colonia.trim(), cp: v.cp, ciudad: v.ciudad.trim(), estado: v.estado
-        },
-        // Solo se conserva lo mínimo para el comprobante; nunca el número completo ni el CVV.
-        pago: { marca: marcaTarjeta(num), tipo: v.tipo, ultimos4: num.slice(-4) }
-      });
-      vaciar({ silencioso: true }); // el pedido ya se pagó: no se ofrece «Deshacer»
-      setProcesando(false);
-      setV((a) => ({ ...a, numero: "", titular: "", vence: "", cvv: "" }));
-    }, 1500);
+    setErrorPago("");
+    const num = soloDigitos(v.numero);
+
+    // Aquí iría el cobro con la pasarela de pago (Stripe, Mercado Pago…). Por ahora el servidor
+    // registra el pedido con los precios reales y manda el correo de confirmación (F08).
+    // De la tarjeta solo viajan marca, tipo y últimos 4 dígitos: nunca el número completo ni el CVV.
+    crearPedido(token, {
+      items: items.map((i) => ({ id: i.id, cantidad: i.cantidad })),
+      envio: {
+        nombre: v.nombre.trim(), telefono: soloDigitos(v.telefono), calle: v.calle.trim(),
+        colonia: v.colonia.trim(), cp: v.cp, ciudad: v.ciudad.trim(), estado: v.estado
+      },
+      pago: { marca: marcaTarjeta(num), tipo: v.tipo, ultimos4: num.slice(-4) }
+    })
+      .then((respuesta) => {
+        setPedido(respuesta.pedido);
+        if (respuesta.correo?.programado) {
+          setCorreoPara(respuesta.correo.para);
+          exito({
+            clave: "pedido",
+            titulo: "Pedido registrado",
+            texto: `Te enviamos la confirmación a ${respuesta.correo.para}.`
+          });
+        }
+        vaciar({ silencioso: true }); // el pedido ya se pagó: no se ofrece «Deshacer»
+        setV((a) => ({ ...a, numero: "", titular: "", vence: "", cvv: "" }));
+      })
+      .catch((err) => {
+        if (err.status === 401) sesionExpirada();
+        else setErrorPago(err.message || "No se pudo registrar tu pedido. Inténtalo de nuevo.");
+      })
+      .finally(() => setProcesando(false));
   }
 
-  if (pedido) return <Confirmacion pedido={pedido} />;
+  if (pedido) return <Confirmacion pedido={pedido} correoPara={correoPara} />;
 
   if (items.length === 0) {
     return (
@@ -315,6 +328,11 @@ function Pago() {
           <button type="submit" className="btn btn--acento resumen__pagar" disabled={procesando}>
             {procesando ? "Procesando pago…" : `Pagar ${dinero(total)}`}
           </button>
+          {errorPago && (
+            <p className="pago__error" role="alert">
+              {errorPago}
+            </p>
+          )}
           <p className="resumen__nota" role="status" aria-live="polite">
             {procesando ? "Estamos procesando tu pago, no cierres la página." : ""}
           </p>
