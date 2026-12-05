@@ -10,6 +10,8 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const { crearLimitador } = require("./limitador");
 const { crearFavoritos } = require("./favoritos");
+const { crearCorreo } = require("./correo");
+const { crearPedidos } = require("./pedidos");
 const {
   normalizarCorreo, validarRegistro, validarPerfil, primerMensaje
 } = require("./validaciones");
@@ -54,7 +56,7 @@ const db = new Pool({
 
 // Columnas que se leen del usuario (se pide la contraseña solo donde hace falta).
 const CAMPOS =
-  "id_usuario, nombre, telefono, correo, proveedor, rfcempresarial, zona, mano_dominante, nivel_escolar, rol";
+  "id_usuario, nombre, telefono, correo, proveedor, rfcempresarial, zona, mano_dominante, nivel_escolar, rol, alertas_nuevos_productos";
 
 // Devuelve solo los datos seguros del usuario (nunca la contraseña)
 const datosPublicos = (u) => ({
@@ -67,7 +69,8 @@ const datosPublicos = (u) => ({
   zona: u.zona ?? null,
   mano_dominante: u.mano_dominante ?? null,
   nivel_escolar: u.nivel_escolar ?? null,
-  rol: u.rol ?? null
+  rol: u.rol ?? null,
+  alertas_nuevos_productos: u.alertas_nuevos_productos === true // HU08.1
 });
 
 const firmarToken = (id) => jwt.sign({ id }, JWT_SECRET, { expiresIn: JWT_EXPIRA });
@@ -263,6 +266,17 @@ app.get("/api/favoritos", requiereSesion, favoritos.listar);
 app.post("/api/favoritos/sincronizar", requiereSesion, favoritos.sincronizar);
 app.put("/api/favoritos/:id", requiereSesion, favoritos.agregar);
 app.delete("/api/favoritos/:id", requiereSesion, favoritos.quitar);
+
+/* ------------------------------------------------------------------ */
+/* F08 · PEDIDOS Y CORREO DE CONFIRMACIÓN (tablas: database/006_pedidos_y_alertas.sql) */
+/* ------------------------------------------------------------------ */
+const pedidos = crearPedidos({
+  db,
+  correo: crearCorreo(),
+  urlTienda: process.env.FRONTEND_URL || "http://localhost:5173",
+  demo: process.env.PAGO_DEMO !== "false" // mientras no haya pasarela de pago real
+});
+app.post("/api/pedidos", requiereSesion, pedidos.crear);
 
 /* ------------------------------------------------------------------ */
 // Rutas inexistentes y JSON mal formado: siempre responden en JSON.

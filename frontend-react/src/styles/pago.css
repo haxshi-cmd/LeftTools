@@ -62,3 +62,7 @@
 .confirmacion .lineas, .confirmacion .montos { width: 100%; text-align: left; }
 .confirmacion .btn { margin-top: .75rem; }
 @media (max-width: 520px) { .confirmacion__datos { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- F08: error al registrar el pedido y aviso del correo ---------- */
+.pago__error { margin: .75rem 0 0; font-weight: 600; color: var(--error); }
+.confirmacion__correo { margin: .25rem 0 0; color: var(--muted); }

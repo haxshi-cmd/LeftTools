@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import Campo from "../components/Campo";
+import ControlAlertas from "../components/ControlAlertas";
 import { useAuth } from "../context/AuthContext";
 import { guardarPerfil, obtenerPerfil } from "../services/authService";
 import {
@@ -293,7 +294,12 @@ function Perfil() {
           {estado.aviso}
         </p>
       )}
-      {estado.usuario && <FormularioPerfil key={estado.usuario.id} inicial={estado.usuario} />}
+      {estado.usuario && (
+        <>
+          <FormularioPerfil key={estado.usuario.id} inicial={estado.usuario} />
+          <ControlAlertas key={`alertas-${estado.usuario.id}`} inicial={estado.usuario} />
+        </>
+      )}
     </main>
   );
 }

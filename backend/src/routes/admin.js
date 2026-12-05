@@ -11,9 +11,14 @@ const express = require("express");
 const db = require("../db");
 const { requiereAdmin } = require("../auth");
 const v = require("../validaciones");
+const { crearCorreo } = require("../correo");
+const { crearAlertas } = require("../alertas");
 
 const router = express.Router();
 router.use(requiereAdmin);
+
+// F08: alertas por correo de nuevos productos (solo a quienes las activaron en su perfil).
+const alertas = crearAlertas({ db, correo: crearCorreo(), urlTienda: process.env.FRONTEND_URL || "http://localhost:5173" });
 
 /** Error esperado: se responde con su código y mensaje. */
 class ErrorNegocio extends Error {
@@ -228,6 +233,9 @@ router.post("/productos", async (req, res) => {
 
     const { rows } = await db.query(`${SELECT_PRODUCTO} WHERE p.id_producto = $1`, [id]);
     res.status(201).json({ mensaje: "Producto registrado.", datos: rows[0] });
+
+    // HU08.1: aviso a quienes activaron las alertas. Va aparte: no retrasa ni rompe el registro.
+    alertas.notificarNuevoProducto(rows[0]).catch((err) => console.error("[alertas]", err.message));
   } catch (err) {
     responderError(res, err, "POST /admin/productos");
   }

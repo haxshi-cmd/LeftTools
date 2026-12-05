@@ -25,6 +25,7 @@ const MSG = {
   zona: "La zona no puede pasar de 100 caracteres.",
   mano: "Elige una mano dominante válida.",
   nivel: "Elige un nivel escolar válido.",
+  alertas: "Indica si quieres recibir las alertas (sí o no).",
   dato: "Dato no válido."
 };
 
@@ -146,6 +147,12 @@ function validarPerfil(body) {
     if (b.nivel_escolar == null || b.nivel_escolar === "") valores.nivel_escolar = null;
     else if (!NIVELES.includes(b.nivel_escolar)) errores.nivel_escolar = MSG.nivel;
     else valores.nivel_escolar = b.nivel_escolar;
+  }
+
+  // HU08.1 · alertas de nuevos productos: solo acepta true o false.
+  if (llega("alertas_nuevos_productos")) {
+    if (typeof b.alertas_nuevos_productos !== "boolean") errores.alertas_nuevos_productos = MSG.alertas;
+    else valores.alertas_nuevos_productos = b.alertas_nuevos_productos;
   }
 
   return { valores, errores };
