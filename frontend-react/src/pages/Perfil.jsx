@@ -99,8 +99,33 @@ function FormularioPerfil({ inicial }) {
     }
   };
 
+  // Resumen lateral: solo muestra lo ya guardado (no agrega datos nuevos).
+  const etiquetaDe = (lista, valor) => lista.find((o) => o.valor === valor && valor)?.etiqueta;
+  const resumen = [
+    guardado.zona,
+    etiquetaDe(OPCIONES_MANO, guardado.mano_dominante),
+    etiquetaDe(OPCIONES_NIVEL, guardado.nivel_escolar)
+  ].filter(Boolean);
+  const nombreResumen = guardado.nombre || inicial.correo;
+
   return (
     <form className="perfil__form" onSubmit={enviar} noValidate>
+      <aside className="perfil__resumen" aria-label="Resumen de tu cuenta">
+        <span className="perfil__avatar" aria-hidden="true">
+          {nombreResumen.trim().charAt(0).toUpperCase()}
+        </span>
+        <strong className="perfil__nombre">{nombreResumen}</strong>
+        <span className="perfil__correo">{inicial.correo}</span>
+        {resumen.length > 0 && (
+          <ul className="perfil__chips">
+            {resumen.map((dato) => (
+              <li key={dato}>{dato}</li>
+            ))}
+          </ul>
+        )}
+      </aside>
+
+      <div className="perfil__campos">
       {sinPreferencias && (
         <p className="perfil__aviso" role="status">
           Completa tu zona, tu mano dominante y tu nivel escolar para recibir información
@@ -231,6 +256,7 @@ function FormularioPerfil({ inicial }) {
             {mensaje.texto}
           </p>
         )}
+      </div>
       </div>
     </form>
   );
