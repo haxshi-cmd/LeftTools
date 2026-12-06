@@ -6,6 +6,7 @@ import CategoriasInicio from "./components/CategoriasInicio";
 import FeaturedProducts from "./components/FeaturedProducts";
 import ProductCatalog from "./components/ProductCatalog";
 import Footer from "./components/Footer";
+import ChatbotLeftTools from "./components/ChatbotLeftTools";
 import RutaProtegida from "./components/RutaProtegida";
 import RutaAdmin from "./components/RutaAdmin";
 import Resultados from "./pages/Resultados";
@@ -130,6 +131,7 @@ function App() {
       </Routes>
 
       <Footer />
+      <ChatbotLeftTools />
     </>
   );
 }
