@@ -45,7 +45,9 @@ router.get("/destacados", async (req, res) => {
   }
 });
 
-// GET /api/productos  -> catálogo completo (solo productos activos)
+// GET /api/productos  -> catálogo completo (productos activos y agotados)
+// Se envían `stock` y `estado` para que el panel de filtros (HU02.2) pueda
+// filtrar por existencia. Los productos inactivos nunca se devuelven.
 router.get("/", async (_req, res) => {
   try {
     const { rows: productos } = await db.query(
@@ -54,13 +56,15 @@ router.get("/", async (_req, res) => {
          p.nombre,
          p.descripcion,
          p.precio,
+         p.stock,
+         p.estado,
          p.imagen_url,
          p.popularidad,
          c.nombre AS categoria
        FROM productos AS p
        INNER JOIN categorias AS c
          ON c.id_categoria = p.id_categoria
-       WHERE p.estado = 'activo'
+       WHERE p.estado IN ('activo', 'agotado')
          AND c.activa = true
        ORDER BY p.id_producto`
     );

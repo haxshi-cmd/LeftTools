@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import PanelFiltros from "../components/PanelFiltros";
 import ProductGrid from "../components/ProductGrid";
-import { obtenerProductos } from "../services/productosService";
+import { obtenerProductosConAgotados } from "../services/productosService";
 import { buscarProductos } from "../utils/buscarProductos";
+import { CLAVES_FILTRO, aplicarFiltros, leerFiltros } from "../utils/filtrosProductos";
 
 const PAGE_SIZE = 20;
 
@@ -11,7 +13,7 @@ const PAGE_SIZE = 20;
  * recibe un texto y muestra las tarjetas que coinciden. Más adelante este
  * mismo lugar servirá para mostrar los resultados de filtros y ordenamiento.
  */
-function ListaResultados({ consulta, categoria }) {
+function ListaResultados({ consulta, categoria, params }) {
   const [productos, setProductos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
@@ -19,7 +21,7 @@ function ListaResultados({ consulta, categoria }) {
 
   useEffect(() => {
     let activo = true;
-    obtenerProductos()
+    obtenerProductosConAgotados()
       .then((datos) => activo && setProductos(datos))
       .catch(() => activo && setError("No se pudieron cargar los productos."))
       .finally(() => activo && setCargando(false));
@@ -35,15 +37,30 @@ function ListaResultados({ consulta, categoria }) {
     return <p className="catalog__status" role="alert">{error}</p>;
   }
 
-  const resultados = categoria
-    ? productos.filter((p) => p.categoria === categoria)
-    : buscarProductos(productos, consulta);
+  // Primero se busca por texto (o se toma todo el catálogo) y luego se aplican los filtros del panel.
+  // Una página de categoría llega con esa categoría ya elegida (ver leerFiltros).
+  const base = !categoria && consulta ? buscarProductos(productos, consulta) : productos;
+  const resultados = aplicarFiltros(base, leerFiltros(params));
 
   if (resultados.length === 0) {
+    const conFiltros = CLAVES_FILTRO.some((clave) => params.has(clave));
+    const sinFiltros = new URLSearchParams(params);
+    for (const clave of CLAVES_FILTRO) sinFiltros.delete(clave);
+    const destino = sinFiltros.size > 0 ? `/buscar?${sinFiltros.toString()}` : "/";
+
     return (
-      <p className="empty" role="status">
-        No se encontraron productos para «{categoria || consulta}».
-      </p>
+      <>
+        <p className="empty" role="status">
+          {categoria || consulta
+            ? `No se encontraron productos para «${categoria || consulta}».`
+            : "No hay productos con esos filtros."}
+        </p>
+        {conFiltros && (
+          <p className="pager">
+            <Link className="btn" to={destino}>Quitar filtros</Link>
+          </p>
+        )}
+      </>
     );
   }
 
@@ -82,21 +99,28 @@ function Resultados() {
   const [params] = useSearchParams();
   const consulta = (params.get("q") ?? "").trim();
   const categoria = (params.get("categoria") ?? "").trim();
+  const filtrando = params.get("f") === "1"; // se llegó desde "Aplicar" en el panel de filtros
 
   return (
     <main className="container">
       <p><Link to="/">← Volver al catálogo</Link></p>
+      <PanelFiltros />
 
       {categoria ? (
         <>
           <h1>{categoria}</h1>
-          <ListaResultados key={`c-${categoria}`} categoria={categoria} />
+          <ListaResultados key={params.toString()} categoria={categoria} params={params} />
         </>
       ) : consulta ? (
         <>
           <h1>Resultados para «{consulta}»</h1>
-          {/* key: al buscar otro texto, la lista vuelve a la página 1 */}
-          <ListaResultados key={consulta} consulta={consulta} />
+          {/* key: al buscar otro texto o cambiar filtros, la lista vuelve a la página 1 */}
+          <ListaResultados key={params.toString()} consulta={consulta} params={params} />
+        </>
+      ) : filtrando ? (
+        <>
+          <h1>Productos filtrados</h1>
+          <ListaResultados key={params.toString()} params={params} />
         </>
       ) : (
         <>

@@ -28,6 +28,9 @@ function normalizar(fila) {
     imagen: fila.imagen ?? fila.imagen_url ?? "",
     categoria: fila.categoria ?? "",
     descripcion: fila.descripcion ?? "", // se usa para buscar por descripción
+    // Para el filtro de existencia (HU02.2). null = el respaldo no trae existencias.
+    stock: fila.stock == null ? null : Number(fila.stock),
+    estado: fila.estado ?? "activo",
     // null = el producto todavía no tiene popularidad asignada
     popularidad: fila.popularidad == null ? null : Number(fila.popularidad)
   };
@@ -78,11 +81,22 @@ export async function obtenerDestacados(limite = 4) {
 let productosEnMemoria = null;
 
 /**
- * Catálogo completo para la vista de productos.
+ * Catálogo completo para la vista de productos (sin los agotados).
  * Lee GET /api/productos (base de datos). Si el backend no está
  * encendido, usa data/productos.json (exportado del .sql).
  */
 export function obtenerProductos() {
+  return obtenerProductosConAgotados().then((lista) =>
+    lista.filter((producto) => producto.estado !== "agotado")
+  );
+}
+
+/**
+ * Igual que obtenerProductos, pero también incluye los productos agotados.
+ * Lo usan el panel de filtros y los resultados (HU02.2): la casilla
+ * "En existencia" decide si se ven o no.
+ */
+export function obtenerProductosConAgotados() {
   if (!productosEnMemoria) {
     productosEnMemoria = cargarProductos().catch((error) => {
       productosEnMemoria = null; // si falla, el próximo intento vuelve a consultar
