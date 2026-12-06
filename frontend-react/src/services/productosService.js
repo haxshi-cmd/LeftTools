@@ -31,6 +31,8 @@ function normalizar(fila) {
     // Para el filtro de existencia (HU02.2). null = el respaldo no trae existencias.
     stock: fila.stock == null ? null : Number(fila.stock),
     estado: fila.estado ?? "activo",
+    // Para ordenar por antigüedad (HU02.3). null = el respaldo no trae la fecha.
+    fecha: fila.fecha_creacion ?? null,
     // null = el producto todavía no tiene popularidad asignada
     popularidad: fila.popularidad == null ? null : Number(fila.popularidad)
   };

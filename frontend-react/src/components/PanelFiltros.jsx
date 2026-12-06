@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { obtenerProductosConAgotados } from "../services/productosService";
 import { agruparPorCategoria } from "../utils/categorias";
 import {
-  escribirFiltros, hayFiltrosActivos, leerFiltros, limitesPrecio
+  ORDENES, escribirFiltros, hayFiltrosActivos, leerFiltros, limitesPrecio
 } from "../utils/filtrosProductos";
 import "../styles/filtros.css";
 
@@ -38,8 +38,94 @@ function borradorDesde(params) {
     existencia: filtros.existencia,
     desde: filtros.min == null ? "" : String(filtros.min),
     hasta: filtros.max == null ? "" : String(filtros.max),
-    categorias: filtros.categorias
+    categorias: filtros.categorias,
+    orden: filtros.orden
   };
+}
+
+/**
+ * Selector de orden (HU02.3): un rectángulo que muestra el criterio actual y,
+ * al pulsarlo, despliega la lista encima del panel (no mueve nada de lo de abajo).
+ */
+function SelectorOrden({ valor, onCambiar }) {
+  const id = useId();
+  const [abierto, setAbierto] = useState(false);
+  const botonRef = useRef(null);
+  const listaRef = useRef(null);
+  const actual = ORDENES.find((o) => o.valor === valor) ?? ORDENES[0];
+
+  useEffect(() => {
+    if (abierto) listaRef.current?.querySelector('[aria-selected="true"]')?.focus();
+  }, [abierto]);
+
+  function elegir(nuevo) {
+    onCambiar(nuevo);
+    setAbierto(false);
+    botonRef.current?.focus();
+  }
+
+  function alTeclearOpcion(evento, indice) {
+    const opciones = [...listaRef.current.children];
+    const ir = (i) => {
+      evento.preventDefault();
+      opciones[(i + opciones.length) % opciones.length].focus();
+    };
+    if (evento.key === "ArrowDown") ir(indice + 1);
+    else if (evento.key === "ArrowUp") ir(indice - 1);
+    else if (evento.key === "Home") ir(0);
+    else if (evento.key === "End") ir(opciones.length - 1);
+    else if (evento.key === "Enter" || evento.key === " ") {
+      evento.preventDefault();
+      elegir(ORDENES[indice].valor);
+    } else if (evento.key === "Escape") {
+      evento.stopPropagation(); // cierra la lista, no el panel
+      setAbierto(false);
+      botonRef.current?.focus();
+    }
+  }
+
+  return (
+    <div
+      className="filtros__selector"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setAbierto(false);
+      }}
+    >
+      <span id={`${id}-etiqueta`} className="filtros__etiqueta">Ordenar por</span>
+      <button
+        ref={botonRef}
+        id={`${id}-boton`}
+        type="button"
+        className="filtros__combo"
+        aria-haspopup="listbox"
+        aria-expanded={abierto}
+        aria-labelledby={`${id}-etiqueta ${id}-boton`}
+        onClick={() => setAbierto((a) => !a)}
+      >
+        <span>{actual.etiqueta}</span>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+          <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+
+      {abierto && (
+        <ul ref={listaRef} className="filtros__lista" role="listbox" aria-labelledby={`${id}-etiqueta`}>
+          {ORDENES.map((opcion, indice) => (
+            <li
+              key={opcion.etiqueta}
+              role="option"
+              tabIndex={-1}
+              aria-selected={opcion.valor === valor}
+              onClick={() => elegir(opcion.valor)}
+              onKeyDown={(e) => alTeclearOpcion(e, indice)}
+            >
+              {opcion.etiqueta}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 /** Contenido del panel: Estatus, Precio y Categoría, con "Aplicar" y "Limpiar" al final. */
@@ -114,7 +200,7 @@ function ContenidoFiltros({ id, modo, onCerrar }) {
   }
 
   function limpiar() {
-    setBorrador({ existencia: true, desde: "", hasta: "", categorias: [] });
+    setBorrador({ existencia: true, desde: "", hasta: "", categorias: [], orden: "" });
   }
 
   function aplicar(evento) {
@@ -123,7 +209,8 @@ function ContenidoFiltros({ id, modo, onCerrar }) {
       existencia: borrador.existencia,
       min: desde > limites.min ? desde : null,
       max: hasta < limites.max ? hasta : null,
-      categorias: borrador.categorias
+      categorias: borrador.categorias,
+      orden: borrador.orden
     };
     navigate(`/buscar?${escribirFiltros(params, filtros).toString()}`);
     onCerrar();
@@ -143,6 +230,13 @@ function ContenidoFiltros({ id, modo, onCerrar }) {
           <button type="button" className="filtros__cerrar" onClick={onCerrar} aria-label="Cerrar filtros">
             ✕
           </button>
+        </div>
+
+        <div className="filtros__orden">
+          <SelectorOrden
+            valor={borrador.orden}
+            onCambiar={(orden) => setBorrador((actual) => ({ ...actual, orden }))}
+          />
         </div>
 
         <div className="filtros__cuerpo">

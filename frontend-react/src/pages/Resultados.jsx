@@ -4,7 +4,9 @@ import PanelFiltros from "../components/PanelFiltros";
 import ProductGrid from "../components/ProductGrid";
 import { obtenerProductosConAgotados } from "../services/productosService";
 import { buscarProductos } from "../utils/buscarProductos";
-import { CLAVES_FILTRO, aplicarFiltros, leerFiltros } from "../utils/filtrosProductos";
+import {
+  CLAVES_FILTRO, aplicarFiltros, leerFiltros, ordenarProductos
+} from "../utils/filtrosProductos";
 
 const PAGE_SIZE = 20;
 
@@ -40,7 +42,8 @@ function ListaResultados({ consulta, categoria, params }) {
   // Primero se busca por texto (o se toma todo el catálogo) y luego se aplican los filtros del panel.
   // Una página de categoría llega con esa categoría ya elegida (ver leerFiltros).
   const base = !categoria && consulta ? buscarProductos(productos, consulta) : productos;
-  const resultados = aplicarFiltros(base, leerFiltros(params));
+  const filtros = leerFiltros(params);
+  const resultados = ordenarProductos(aplicarFiltros(base, filtros), filtros.orden);
 
   if (resultados.length === 0) {
     const conFiltros = CLAVES_FILTRO.some((clave) => params.has(clave));
