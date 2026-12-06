@@ -5,6 +5,7 @@ import Hero from "./components/Hero";
 import CategoriasInicio from "./components/CategoriasInicio";
 import FeaturedProducts from "./components/FeaturedProducts";
 import ProductCatalog from "./components/ProductCatalog";
+import PanelFiltros from "./components/PanelFiltros";
 import Footer from "./components/Footer";
 import ChatbotLeftTools from "./components/ChatbotLeftTools";
 import RutaProtegida from "./components/RutaProtegida";
@@ -69,6 +70,7 @@ function App() {
                 </div>
 
                 <section id="catalogo" className="home__catalogo">
+                  <PanelFiltros />
                   <h2>Nuestros productos</h2>
                   <ProductCatalog />
                 </section>
