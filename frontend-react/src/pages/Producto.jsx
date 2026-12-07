@@ -23,13 +23,6 @@ function disponibilidad({ estado, stock }) {
   return { clase: "ok", texto: "Disponible" };
 }
 
-function irATiendas() {
-  const reducir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document
-    .getElementById("tiendas")
-    ?.scrollIntoView({ behavior: reducir ? "auto" : "smooth" });
-}
-
 /**
  * Ficha de producto: #/producto/:id
  * Muestra la información (HU06.1), la galería (HU06.2), las tiendas (HU06.3)
@@ -189,10 +182,6 @@ function Ficha({ id, onReintentar }) {
           </div>
 
           <div className="ficha__acciones">
-            <button type="button" className="btn btn--acento ficha__boton" onClick={irATiendas}>
-              <span aria-hidden="true">📍</span>
-              Dónde comprarlo
-            </button>
             <FavoritoBoton producto={ficha} variante="texto" />
             <CompartirProducto producto={ficha} />
           </div>
@@ -213,10 +202,6 @@ function Ficha({ id, onReintentar }) {
         </div>
       </div>
 
-      <section id="tiendas" className="ficha__tiendas" aria-labelledby="ficha-tiendas">
-        <h2 id="ficha-tiendas">Dónde conseguirlo</h2>
-        <TiendasProducto tiendas={ficha.tiendas} />
-      </section>
     </article>
   );
 }
