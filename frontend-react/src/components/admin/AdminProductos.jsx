@@ -85,7 +85,6 @@ function FilaProducto({ producto, ocupado, onEditar, onEliminar, onGuardarDispon
           ))}
         </select>
       </td>
-      <td data-etiqueta="Tiendas">{producto.total_tiendas}</td>
       <td data-etiqueta="Acciones">
         <div className="adm-fila-acciones">
           <button type="button" className="btn btn--acento" onClick={guardar}
@@ -115,7 +114,6 @@ function AdminProductos() {
 
   const [productos, setProductos] = useState([]);
   const [categorias, setCategorias] = useState([]);
-  const [tiendas, setTiendas] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [mensaje, setMensaje] = useState(null);
   const [ocupado, setOcupado] = useState(false);
@@ -131,7 +129,6 @@ function AdminProductos() {
       );
       setProductos(p);
       setCategorias(c);
-      setTiendas(t);
     } catch (err) {
       setMensaje({ tipo: "error", texto: err.message });
     } finally {
@@ -212,7 +209,6 @@ function AdminProductos() {
         key={vista.id ?? "nuevo"}
         id={vista.tipo === "editar" ? vista.id : null}
         categorias={categorias}
-        tiendas={tiendas}
         onGuardado={alGuardar}
         onCancelar={() => setVista({ tipo: "lista" })}
       />
