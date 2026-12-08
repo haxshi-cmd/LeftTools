@@ -6,11 +6,14 @@ const productosRouter = require("./routes/productos");
 const adminRouter = require("./routes/admin");
 
 const app = express();
-const puerto = Number(process.env.PORT || 3000);
+const puerto = Number(process.env.PORT || 10000);
 
 // En desarrollo permite probar el frontend desde otro puerto.
 // En producción, limita CORS al origen exacto de la aplicación.
-app.use(cors());
+app.use(cors({
+    origin: 'https://left-tools.vercel.app', // O pon '*' para aceptar todos durante la prueba
+    credentials: true
+}));
 app.use(express.json({ limit: "100kb" }));
 
 app.get("/api/estado", async (_req, res) => {
