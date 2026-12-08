@@ -39,7 +39,8 @@ const app = express();
 const origenesExtra = (process.env.CORS_ORIGINS || "").split(",").map((o) => o.trim()).filter(Boolean);
 const esOrigenLocal = (origen) => /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origen);
 app.use(cors({
-  origin: (origen, devolver) => devolver(null, !origen || esOrigenLocal(origen) || origenesExtra.includes(origen))
+  origin: 'https://left-tools.vercel.app',
+  credentials: true 
 }));
 app.use(express.json({ limit: "20kb" }));
 
