@@ -3,7 +3,6 @@
  * Panel de administración (F04). Todas las rutas exigen un administrador.
  *   HU04.1 / HU04.2  /api/admin/productos
  *   HU04.3           /api/admin/categorias
- *   HU04.4           /api/admin/tiendas
  *   HU04.5           PATCH /api/admin/productos/:id/disponibilidad
  * Respuestas: { datos, mensaje } o { error, campos } (igual que el servicio de cuentas).
  */
@@ -93,54 +92,6 @@ async function guardarEtiquetas(client, idProducto, nombres) {
   }
 }
 
-/** Reemplaza las tiendas de un producto. `lista`: [{ id, disponible }] (id = id_tienda). */
-async function guardarTiendasDeProducto(client, idProducto, lista) {
-  const ids = lista.map((r) => r.id);
-  if (ids.length > 0) {
-    const { rows } = await client.query(
-      "SELECT id_tienda FROM tiendas WHERE id_tienda = ANY($1::int[])",
-      [ids]
-    );
-    if (rows.length !== ids.length) {
-      throw new ErrorNegocio(400, "Alguna de las tiendas elegidas ya no existe.", {
-        tiendas: "Alguna de las tiendas elegidas ya no existe."
-      });
-    }
-  }
-  await client.query("DELETE FROM producto_tienda WHERE id_producto = $1", [idProducto]);
-  if (ids.length > 0) {
-    await client.query(
-      `INSERT INTO producto_tienda (id_producto, id_tienda, disponible)
-       SELECT $1, t.id, t.d FROM unnest($2::int[], $3::boolean[]) AS t(id, d)`,
-      [idProducto, ids, lista.map((r) => r.disponible)]
-    );
-  }
-}
-
-/** Reemplaza los productos de una tienda. `lista`: [{ id, disponible }] (id = id_producto). */
-async function guardarProductosDeTienda(client, idTienda, lista) {
-  const ids = lista.map((r) => r.id);
-  if (ids.length > 0) {
-    const { rows } = await client.query(
-      "SELECT id_producto FROM productos WHERE id_producto = ANY($1::int[])",
-      [ids]
-    );
-    if (rows.length !== ids.length) {
-      throw new ErrorNegocio(400, "Alguno de los productos elegidos ya no existe.", {
-        productos: "Alguno de los productos elegidos ya no existe."
-      });
-    }
-  }
-  await client.query("DELETE FROM producto_tienda WHERE id_tienda = $1", [idTienda]);
-  if (ids.length > 0) {
-    await client.query(
-      `INSERT INTO producto_tienda (id_producto, id_tienda, disponible)
-       SELECT t.id, $1, t.d FROM unnest($2::int[], $3::boolean[]) AS t(id, d)`,
-      [idTienda, ids, lista.map((r) => r.disponible)]
-    );
-  }
-}
-
 async function categoriaExiste(client, id) {
   const { rows } = await client.query("SELECT 1 FROM categorias WHERE id_categoria = $1", [id]);
   return rows.length > 0;
@@ -162,8 +113,7 @@ router.get("/productos", async (_req, res) => {
   try {
     const { rows } = await db.query(
       `SELECT p.id_producto, p.id_categoria, c.nombre AS categoria, c.activa AS categoria_activa,
-              p.nombre, p.marca, p.precio, p.stock, p.imagen_url, p.estado,
-              (SELECT COUNT(*)::int FROM producto_tienda AS pt WHERE pt.id_producto = p.id_producto) AS total_tiendas
+              p.nombre, p.marca, p.precio, p.stock, p.imagen_url, p.estado
        FROM productos AS p
        INNER JOIN categorias AS c ON c.id_categoria = p.id_categoria
        ORDER BY p.id_producto DESC`
@@ -182,15 +132,11 @@ router.get("/productos/:id", async (req, res) => {
     const { rows } = await db.query(`${SELECT_PRODUCTO} WHERE p.id_producto = $1`, [id]);
     if (rows.length === 0) return noEncontrado(res, "Producto");
 
-    const [etiquetas, tiendas] = await Promise.all([
+    const [etiquetas] = await Promise.all([
       db.query(
         `SELECT e.nombre FROM producto_etiqueta AS pe
          INNER JOIN etiquetas AS e ON e.id_etiqueta = pe.id_etiqueta
          WHERE pe.id_producto = $1 ORDER BY e.nombre`,
-        [id]
-      ),
-      db.query(
-        "SELECT id_tienda, disponible FROM producto_tienda WHERE id_producto = $1 ORDER BY id_tienda",
         [id]
       )
     ]);
@@ -198,8 +144,7 @@ router.get("/productos/:id", async (req, res) => {
     res.json({
       datos: {
         ...rows[0],
-        etiquetas: etiquetas.rows.map((f) => f.nombre),
-        tiendas: tiendas.rows.map((f) => ({ id_tienda: f.id_tienda, disponible: Boolean(f.disponible) }))
+        etiquetas: etiquetas.rows.map((f) => f.nombre)
       }
     });
   } catch (err) {
@@ -227,7 +172,6 @@ router.post("/productos", async (req, res) => {
       );
       const nuevo = rows[0].id_producto;
       if (valores.etiquetas) await guardarEtiquetas(client, nuevo, valores.etiquetas);
-      if (valores.tiendas) await guardarTiendasDeProducto(client, nuevo, valores.tiendas);
       return nuevo;
     });
 
@@ -263,7 +207,6 @@ router.put("/productos/:id", async (req, res) => {
       );
       if (rowCount === 0) return false;
       if (valores.etiquetas) await guardarEtiquetas(client, id, valores.etiquetas);
-      if (valores.tiendas) await guardarTiendasDeProducto(client, id, valores.tiendas);
       return true;
     });
 
@@ -293,7 +236,7 @@ router.patch("/productos/:id/disponibilidad", async (req, res) => {
         throw new ErrorNegocio(400, v.primerMensaje(errores), errores);
       }
 
-      const columnas = Object.keys(valores); // solo precio / stock / estado (lista blanca de validarPrecioDisponibilidad)
+      const columnas = Object.keys(valores);
       const { rows } = await client.query(
         `UPDATE productos SET ${columnas.map((c, i) => `${c} = $${i + 1}`).join(", ")}
          WHERE id_producto = $${columnas.length + 1}
@@ -310,7 +253,7 @@ router.patch("/productos/:id/disponibilidad", async (req, res) => {
   }
 });
 
-// HU04.2 · Eliminar producto (sus etiquetas, fotos y tiendas se borran en cascada)
+// HU04.2 · Eliminar producto (sus etiquetas y fotos se borran en cascada)
 router.delete("/productos/:id", async (req, res) => {
   const id = idOError(req, res, "Producto");
   if (id === null) return;
@@ -425,110 +368,6 @@ router.delete("/categorias/:id", async (req, res) => {
       return res.status(409).json({ error: "La categoría todavía tiene productos y no se puede eliminar." });
     }
     responderError(res, err, "DELETE /admin/categorias/:id");
-  }
-});
-
-/* ==================================================================== */
-/* TIENDAS (HU04.4)                                                     */
-/* ==================================================================== */
-
-const CAMPOS_TIENDA = "t.id_tienda, t.nombre, t.direccion, t.ciudad, t.telefono, t.horario, t.latitud, t.longitud, t.activa";
-
-router.get("/tiendas", async (_req, res) => {
-  try {
-    const { rows } = await db.query(
-      `SELECT ${CAMPOS_TIENDA},
-              (SELECT COUNT(*)::int FROM producto_tienda AS pt WHERE pt.id_tienda = t.id_tienda) AS total_productos
-       FROM tiendas AS t
-       ORDER BY t.nombre`
-    );
-    res.json({ datos: rows });
-  } catch (err) {
-    responderError(res, err, "GET /admin/tiendas");
-  }
-});
-
-router.get("/tiendas/:id", async (req, res) => {
-  const id = idOError(req, res, "Tienda");
-  if (id === null) return;
-  try {
-    const { rows } = await db.query(`SELECT ${CAMPOS_TIENDA} FROM tiendas AS t WHERE t.id_tienda = $1`, [id]);
-    if (rows.length === 0) return noEncontrado(res, "Tienda");
-    const { rows: productos } = await db.query(
-      "SELECT id_producto, disponible FROM producto_tienda WHERE id_tienda = $1 ORDER BY id_producto",
-      [id]
-    );
-    res.json({
-      datos: {
-        ...rows[0],
-        productos: productos.map((f) => ({ id_producto: f.id_producto, disponible: Boolean(f.disponible) }))
-      }
-    });
-  } catch (err) {
-    responderError(res, err, "GET /admin/tiendas/:id");
-  }
-});
-
-const COLUMNAS_TIENDA = ["nombre", "direccion", "ciudad", "telefono", "horario", "latitud", "longitud", "activa"];
-
-router.post("/tiendas", async (req, res) => {
-  const { valores, errores } = v.validarTienda(req.body);
-  if (hayErrores(res, errores)) return;
-  try {
-    const id = await transaccion(async (client) => {
-      const { rows } = await client.query(
-        `INSERT INTO tiendas (${COLUMNAS_TIENDA.join(", ")})
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         RETURNING id_tienda`,
-        COLUMNAS_TIENDA.map((c) => valores[c])
-      );
-      if (valores.productos) await guardarProductosDeTienda(client, rows[0].id_tienda, valores.productos);
-      return rows[0].id_tienda;
-    });
-    const { rows } = await db.query(`SELECT ${CAMPOS_TIENDA} FROM tiendas AS t WHERE t.id_tienda = $1`, [id]);
-    res.status(201).json({ mensaje: "Tienda registrada.", datos: rows[0] });
-  } catch (err) {
-    responderError(res, err, "POST /admin/tiendas");
-  }
-});
-
-router.put("/tiendas/:id", async (req, res) => {
-  const id = idOError(req, res, "Tienda");
-  if (id === null) return;
-  const { valores, errores } = v.validarTienda(req.body);
-  if (hayErrores(res, errores)) return;
-  try {
-    const existe = await transaccion(async (client) => {
-      const { rowCount } = await client.query(
-        `UPDATE tiendas SET ${COLUMNAS_TIENDA.map((c, i) => `${c} = $${i + 1}`).join(", ")}
-         WHERE id_tienda = $${COLUMNAS_TIENDA.length + 1}`,
-        [...COLUMNAS_TIENDA.map((c) => valores[c]), id]
-      );
-      if (rowCount === 0) return false;
-      if (valores.productos) await guardarProductosDeTienda(client, id, valores.productos);
-      return true;
-    });
-    if (!existe) return noEncontrado(res, "Tienda");
-    const { rows } = await db.query(`SELECT ${CAMPOS_TIENDA} FROM tiendas AS t WHERE t.id_tienda = $1`, [id]);
-    res.json({ mensaje: "Tienda actualizada.", datos: rows[0] });
-  } catch (err) {
-    responderError(res, err, "PUT /admin/tiendas/:id");
-  }
-});
-
-// Al eliminar una tienda se quitan también sus relaciones con productos (cascada).
-router.delete("/tiendas/:id", async (req, res) => {
-  const id = idOError(req, res, "Tienda");
-  if (id === null) return;
-  try {
-    const { rowCount } = await db.query("DELETE FROM tiendas WHERE id_tienda = $1", [id]);
-    if (rowCount === 0) return noEncontrado(res, "Tienda");
-    res.json({ mensaje: "Tienda eliminada." });
-  } catch (err) {
-    if (err && err.code === "23503") {
-      return res.status(409).json({ error: "Esta tienda está en uso y no se puede eliminar. Desactívala para ocultarla." });
-    }
-    responderError(res, err, "DELETE /admin/tiendas/:id");
   }
 });
 
