@@ -60,9 +60,9 @@ export const actualizarDisponibilidad = (token, id, cambios) =>
 export const eliminarProducto = (token, id) => modificar(`/productos/${id}`, { metodo: "DELETE", token });
 
 /* Categorías (HU04.3) */
-export const listarCategorias = (token) => llamar("/categorias", { token }).then((r) => r.datos);
-export const crearCategoria = (token, datos) => modificar("/categorias", { metodo: "POST", cuerpo: datos, token });
+export const listarCategorias = (token) => llamar("/admin/categorias", { token }).then((r) => r.datos);
+export const crearCategoria = (token, datos) => modificar("/admin/categorias", { metodo: "POST", cuerpo: datos, token });
 export const actualizarCategoria = (token, id, datos) =>
-  modificar(`/categorias/${id}`, { metodo: "PUT", cuerpo: datos, token });
-export const eliminarCategoria = (token, id) => modificar(`/categorias/${id}`, { metodo: "DELETE", token });
+  modificar(`/admin/categorias/${id}`, { metodo: "PUT", cuerpo: datos, token });
+export const eliminarCategoria = (token, id) => modificar(`/admin/categorias/${id}`, { metodo: "DELETE", token });
 

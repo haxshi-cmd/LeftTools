@@ -267,7 +267,6 @@ function AdminProductos() {
                 <th scope="col">Precio (MXN)</th>
                 <th scope="col">Existencias</th>
                 <th scope="col">Estado</th>
-                <th scope="col">Tiendas</th>
                 <th scope="col">Acciones</th>
               </tr>
             </thead>
