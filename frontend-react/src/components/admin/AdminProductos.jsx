@@ -122,9 +122,9 @@ function AdminProductos() {
   const [filtroEstado, setFiltroEstado] = useState("");
   const [filtroCategoria, setFiltroCategoria] = useState("");
 
-  const cargar = useCallback(async () => {
+    const cargar = useCallback(async () => {
     try {
-      const [p, c, t] = await ejecutar((token) =>
+      const [p, c] = await ejecutar((token) =>
         Promise.all([listarProductos(token), listarCategorias(token)])
       );
       setProductos(p);
