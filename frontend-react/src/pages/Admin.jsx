@@ -15,18 +15,16 @@ function Admin() {
 
       <h1>Panel de administración</h1>
       <p className="adm__intro">
-        Mantén al día los productos, las categorías y las tiendas. Los cambios se ven de inmediato en el catálogo.
+        Mantén al día los productos. Los cambios se ven de inmediato en el catálogo.
       </p>
 
       <nav className="adm-tabs" aria-label="Secciones de administración">
         <NavLink to="/admin/productos">Productos</NavLink>
-        <NavLink to="/admin/categorias">Categorías</NavLink>
       </nav>
 
       <Routes>
         <Route index element={<Navigate to="productos" replace />} />
         <Route path="productos" element={<AdminProductos />} />
-        <Route path="categorias" element={<AdminCategorias />} />
         <Route path="*" element={<Navigate to="productos" replace />} />
       </Routes>
     </main>
