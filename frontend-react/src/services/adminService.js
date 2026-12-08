@@ -7,7 +7,7 @@
 import { ErrorApi } from "./authService";
 import { invalidarCatalogo } from "./productosService";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api/admin";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
 async function llamar(ruta, { metodo = "GET", cuerpo, token } = {}) {
   let respuesta;
