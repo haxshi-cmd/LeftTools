@@ -52,7 +52,7 @@ export const registrar = (datos) => llamar("/registro", { metodo: "POST", cuerpo
 
 /** POST /login -> { token, usuario } */
 export const iniciarSesion = (correo, contrasena) =>
-  llamar("/login", { metodo: "POST", cuerpo: { correo, contrasena } });
+  llamar("/login", { metodo: "POST", cuerpo: { correo, contrasena } });;
 
 /** GET /perfil -> usuario */
 export const obtenerPerfil = (token) => llamar("/perfil", { token });
