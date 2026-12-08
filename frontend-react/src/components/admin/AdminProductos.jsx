@@ -59,7 +59,6 @@ function FilaProducto({ producto, ocupado, onEditar, onEliminar, onGuardarDispon
       </td>
       <td data-etiqueta="Categoría">
         {producto.categoria}
-        {!producto.categoria_activa && <small className="adm-nota"> (desactivada: oculto en el catálogo)</small>}
       </td>
       <td data-etiqueta="Precio">
         <label className="sr" htmlFor={`precio-${producto.id_producto}`}>Precio de {nombreFila}</label>
@@ -118,6 +117,7 @@ function AdminProductos() {
 
   const cargar = useCallback(async () => {
     try {
+      // Solo se piden productos y categorías (se eliminó listarTiendas)
       const [p, c] = await ejecutar((token) =>
         Promise.all([listarProductos(token), listarCategorias(token)])
       );

@@ -3,7 +3,7 @@ import fichasRespaldo from "../data/fichas.json";
 import { avisar } from "../utils/notificaciones";
 
 // Cambia el puerto 3000 por la URL de Render
-const API_URL = import.meta.env.VITE_API_BACKEND_URL || "http://localhost:3000/api";;
+const API_URL = import.meta.env.VITE_API_BACKEND_URL || "http://localhost:3000/api";
 
 // Cuando el backend no responde se usan los datos guardados en el proyecto.
 // Se avisa una sola vez (por visita) para que la persona sepa que pueden no estar al día.
