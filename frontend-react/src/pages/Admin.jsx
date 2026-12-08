@@ -1,6 +1,5 @@
 import { Link, NavLink, Navigate, Route, Routes } from "react-router-dom";
 import AdminProductos from "../components/admin/AdminProductos";
-import AdminCategorias from "../components/admin/AdminCategorias";
 import "../styles/admin.css";
 
 /**
