@@ -11,11 +11,6 @@ import { ESTADOS, errorDisponibilidad, errorPrecio, errorStock } from "../../uti
 const normalizar = (t) =>
   String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-/**
- * Una fila de la tabla. Además de editar / eliminar, deja cambiar el precio,
- * las existencias y el estado ahí mismo (HU04.5) y guardar solo esa fila.
- * Al guardar, la fila se vuelve a crear (por su `key`) con los datos nuevos.
- */
 function FilaProducto({ producto, ocupado, onEditar, onEliminar, onGuardarDisponibilidad }) {
   const guardado = {
     precio: String(Number(producto.precio)),
@@ -107,7 +102,6 @@ function FilaProducto({ producto, ocupado, onEditar, onEliminar, onGuardarDispon
   );
 }
 
-/** Pestaña «Productos»: lista, registro, edición, eliminación y precio/disponibilidad. */
 function AdminProductos() {
   const ejecutar = useAdminApi();
   const { confirmar } = useNotificaciones();
@@ -117,7 +111,7 @@ function AdminProductos() {
   const [cargando, setCargando] = useState(true);
   const [mensaje, setMensaje] = useState(null);
   const [ocupado, setOcupado] = useState(false);
-  const [vista, setVista] = useState({ tipo: "lista" }); // lista | nuevo | editar (con id)
+  const [vista, setVista] = useState({ tipo: "lista" }); 
   const [busqueda, setBusqueda] = useState("");
   const [filtroEstado, setFiltroEstado] = useState("");
   const [filtroCategoria, setFiltroCategoria] = useState("");
