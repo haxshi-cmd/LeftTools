@@ -4,7 +4,7 @@ import Aviso from "./Aviso";
 import { useNotificaciones } from "../../context/NotificacionesContext";
 import { dinero, useAdminApi } from "./useAdminApi";
 import {
-  actualizarDisponibilidad, eliminarProducto, listarCategorias, listarProductos, listarTiendas
+  actualizarDisponibilidad, eliminarProducto, listarCategorias, listarProductos
 } from "../../services/adminService";
 import { ESTADOS, errorDisponibilidad, errorPrecio, errorStock } from "../../utils/validacionesAdmin";
 
