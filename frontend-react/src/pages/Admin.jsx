@@ -1,7 +1,6 @@
 import { Link, NavLink, Navigate, Route, Routes } from "react-router-dom";
 import AdminProductos from "../components/admin/AdminProductos";
 import AdminCategorias from "../components/admin/AdminCategorias";
-import AdminTiendas from "../components/admin/AdminTiendas";
 import "../styles/admin.css";
 
 /**
@@ -23,14 +22,12 @@ function Admin() {
       <nav className="adm-tabs" aria-label="Secciones de administración">
         <NavLink to="/admin/productos">Productos</NavLink>
         <NavLink to="/admin/categorias">Categorías</NavLink>
-        <NavLink to="/admin/tiendas">Tiendas</NavLink>
       </nav>
 
       <Routes>
         <Route index element={<Navigate to="productos" replace />} />
         <Route path="productos" element={<AdminProductos />} />
         <Route path="categorias" element={<AdminCategorias />} />
-        <Route path="tiendas" element={<AdminTiendas />} />
         <Route path="*" element={<Navigate to="productos" replace />} />
       </Routes>
     </main>
