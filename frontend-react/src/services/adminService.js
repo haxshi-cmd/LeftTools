@@ -66,10 +66,3 @@ export const actualizarCategoria = (token, id, datos) =>
   modificar(`/categorias/${id}`, { metodo: "PUT", cuerpo: datos, token });
 export const eliminarCategoria = (token, id) => modificar(`/categorias/${id}`, { metodo: "DELETE", token });
 
-/* Tiendas (HU04.4) */
-export const listarTiendas = (token) => llamar("/tiendas", { token }).then((r) => r.datos);
-export const obtenerTienda = (token, id) => llamar(`/tiendas/${id}`, { token }).then((r) => r.datos);
-export const crearTienda = (token, datos) => modificar("/tiendas", { metodo: "POST", cuerpo: datos, token });
-export const actualizarTienda = (token, id, datos) =>
-  modificar(`/tiendas/${id}`, { metodo: "PUT", cuerpo: datos, token });
-export const eliminarTienda = (token, id) => modificar(`/tiendas/${id}`, { metodo: "DELETE", token });

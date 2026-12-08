@@ -127,7 +127,7 @@ function AdminProductos() {
   const cargar = useCallback(async () => {
     try {
       const [p, c, t] = await ejecutar((token) =>
-        Promise.all([listarProductos(token), listarCategorias(token), listarTiendas(token)])
+        Promise.all([listarProductos(token), listarCategorias(token)])
       );
       setProductos(p);
       setCategorias(c);
